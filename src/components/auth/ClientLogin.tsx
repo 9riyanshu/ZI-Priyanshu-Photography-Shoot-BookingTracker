@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../Logo';
 import { Mail, Lock, Eye, EyeOff, User, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ForgotPasswordScreen } from './ForgotPasswordScreen';
+import { VerifyEmailScreen } from './VerifyEmailScreen';
+import { SocialAuthModal } from './SocialAuthModal';
+import { isExistingEmail, registerEmail, getUserRoleByEmail } from './authUtils';
 
 interface ClientLoginProps {
   onBackToRoleSelect: () => void;
@@ -14,14 +18,25 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
 }) => {
   const { loginAs } = useApp();
   const [isRegistering, setIsRegistering] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showVerifyEmail, setShowVerifyEmail] = useState(false);
+  const [socialProvider, setSocialProvider] = useState<'google' | 'apple' | null>(null);
 
   // Form states
-  const [name, setName] = useState('Sarah Tan');
-  const [email, setEmail] = useState('client@shootflow.com');
-  const [password, setPassword] = useState('client123');
-  const [confirmPassword, setConfirmPassword] = useState('client123');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+
+  // Password Validation Criteria
+  const isMinLength = password.length >= 8;
+  const hasUpper = /[A-Z]/.test(password);
+  const hasDigit = /[0-9]/.test(password);
+  const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
+  const isPasswordValid = isMinLength && hasUpper && hasDigit && hasSpecial;
 
   const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,97 +44,202 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
       setError('Please fill in all required fields.');
       return;
     }
-    loginAs('CLIENT', email, email === 'client@shootflow.com' ? 'Sarah Tan' : 'Client User');
+
+    const registeredRole = getUserRoleByEmail(email);
+    if (registeredRole === 'PHOTOGRAPHER') {
+      setError('This email belongs to a Photographer account. Please switch to the Photographer tab to sign in.');
+      return;
+    }
+
+    const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Client User';
+    registerEmail(email, 'CLIENT');
+    loginAs('CLIENT', email, displayName);
+  };
+
+  const handleGoogleAuth = () => {
+    setError('');
+    setSocialProvider('google');
+  };
+
+  const handleAppleAuth = () => {
+    setError('');
+    setSocialProvider('apple');
   };
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
     if (!name || !email || !password || !confirmPassword) {
       setError('Please fill in all fields.');
       return;
     }
+
+    if (!isPasswordValid) {
+      setError('Password must be at least 8 characters and include 1 uppercase letter, 1 number, and 1 special character.');
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
     }
+
+    const existingRole = getUserRoleByEmail(email);
+    if (existingRole === 'PHOTOGRAPHER') {
+      setError('This email is already registered as a Photographer account. Please switch to the Photographer tab to sign in.');
+      return;
+    }
+
+    if (existingRole === 'CLIENT') {
+      setError('An account with this email address already exists. Please sign in instead.');
+      return;
+    }
+
+    // Show Verify Email Screen after clicking Create Account
+    setShowVerifyEmail(true);
+  };
+
+  const handleCompleteVerification = () => {
+    registerEmail(email, 'CLIENT');
     loginAs('CLIENT', email, name);
   };
 
-  const handleQuickDemo = () => {
-    setEmail('client@shootflow.com');
-    setPassword('client123');
-    loginAs('CLIENT', 'client@shootflow.com', 'Sarah Tan');
-  };
+  if (showVerifyEmail) {
+    return (
+      <VerifyEmailScreen
+        email={email}
+        onConfirmVerification={handleCompleteVerification}
+        onBackToLogin={() => {
+          setShowVerifyEmail(false);
+          setIsRegistering(false);
+        }}
+      />
+    );
+  }
+
+  if (showForgotPassword) {
+    return (
+      <ForgotPasswordScreen
+        defaultEmail={email}
+        onBackToLogin={() => setShowForgotPassword(false)}
+      />
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-[#f4f8f7] to-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full mx-auto space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-[#f0f8f6] via-[#e3f2ef] to-[#d7ebe6] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl w-full mx-auto bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
         
-        {/* Back Link */}
-        <button
-          onClick={onBackToRoleSelect}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Role Selection
-        </button>
+        {/* Left Panel: Client / User Hero Design & Quote */}
+        <div className="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-8 sm:p-10 text-white bg-slate-950 overflow-hidden">
+          {/* Background Image with Dark Gradient Overlay */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 hover:scale-105"
+            style={{ backgroundImage: `url('https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&q=80&w=1200')` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/85 to-slate-900/40" />
 
-        {/* Login Card */}
-        <div className="bg-white rounded-3xl p-8 shadow-xl border border-slate-200/90 space-y-6">
+          {/* Top Badge */}
+          <div className="relative z-10">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#16B296]/20 text-[#2dd4bf] border border-[#16B296]/30 backdrop-blur-md shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-[#2dd4bf] animate-pulse" />
+              🖼️ Client & Guest Portal
+            </span>
+          </div>
+
+          {/* Middle Quote Content */}
+          <div className="relative z-10 space-y-5 my-auto pt-8">
+            <blockquote className="space-y-3">
+              <p className="text-lg sm:text-xl font-serif italic text-slate-100 leading-relaxed font-light">
+                "We do not remember days, we remember moments. A single photograph keeps a moment from running away."
+              </p>
+              <footer className="text-xs font-bold text-[#2dd4bf] tracking-widest uppercase">
+                — Cesare Pavese
+              </footer>
+            </blockquote>
+
+            <p className="text-xs text-slate-300/90 leading-relaxed font-medium">
+              View your high-resolution shoot galleries, select your favorite shots, and download memories seamlessly.
+            </p>
+
+            {/* Feature Highlights */}
+            <div className="pt-3 space-y-2 border-t border-slate-800/80">
+              <div className="flex items-center gap-2.5 text-xs text-slate-200 font-medium">
+                <div className="w-5 h-5 rounded-full bg-[#16B296]/20 text-[#2dd4bf] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                </div>
+                <span>High-Resolution Photo Proofing</span>
+              </div>
+              <div className="flex items-center gap-2.5 text-xs text-slate-200 font-medium">
+                <div className="w-5 h-5 rounded-full bg-[#16B296]/20 text-[#2dd4bf] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                </div>
+                <span>Private & Secure Client Albums</span>
+              </div>
+              <div className="flex items-center gap-2.5 text-xs text-slate-200 font-medium">
+                <div className="w-5 h-5 rounded-full bg-[#16B296]/20 text-[#2dd4bf] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                </div>
+                <span>Instant Full Album Downloads</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Branding */}
+          <div className="relative z-10 pt-4 text-[11px] text-slate-400 font-medium">
+            © ShootFlow Gallery Access
+          </div>
+        </div>
+
+        {/* Right Panel: Authentication Box */}
+        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-5 bg-white">
           
+          {/* Top Row: Back Link */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={onBackToRoleSelect}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Role Selection
+            </button>
+          </div>
+
           {/* Header & Logo */}
-          <div className="text-center space-y-3">
-            <Logo size="lg" className="justify-center" />
+          <div className="space-y-3">
+            <Logo size="lg" className="justify-center sm:justify-start" />
             
             {/* Role Toggle Tabs */}
-            <div className="pt-2">
+            <div className="pt-1">
               <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl text-xs font-bold">
                 <button
                   type="button"
                   onClick={onSwitchToPhotographerLogin}
                   className="py-2.5 rounded-lg text-slate-500 hover:text-slate-900 transition-colors"
                 >
-                  Photographer / Admin
+                  Photographer
                 </button>
                 <button
                   type="button"
-                  className="py-2.5 rounded-lg bg-slate-900 text-white shadow-xs"
+                  className="py-2.5 rounded-lg bg-[#16B296] text-white shadow-xs"
                 >
-                  Client / User
+                  User
                 </button>
               </div>
             </div>
 
-            <div className="pt-2 text-left">
-              <h2 className="text-xl font-bold text-slate-900">
-                {isRegistering ? 'Create Client Account' : 'Client Portal Sign In'}
+            <div className="pt-1 text-left">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                {isRegistering ? 'Create Client Account' : 'Welcome back'}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {isRegistering
-                  ? 'Sign up to book shoots and review deliverables.'
-                  : 'Access your shoot schedules and approved deliverables.'}
+                  ? 'Sign up to view and manage your photo shoot galleries.'
+                  : 'Sign in to access your private photography galleries.'}
               </p>
             </div>
           </div>
-
-          {/* Quick Demo Fill Pill */}
-          {!isRegistering && (
-            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 text-emerald-900">
-                <CheckCircle2 className="w-4 h-4 text-[#16B296] shrink-0" />
-                <div>
-                  <span className="font-bold">Demo Client:</span> client@shootflow.com
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleQuickDemo}
-                className="text-xs font-bold text-[#118C76] underline hover:text-emerald-900"
-              >
-                One-click Fill
-              </button>
-            </div>
-          )}
 
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-200">
@@ -148,9 +268,13 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-bold text-slate-700">Password</label>
-                  <a href="#forgot" onClick={(e) => e.preventDefault()} className="text-xs font-semibold text-slate-600 hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPassword(true)}
+                    className="text-xs font-semibold text-slate-600 hover:underline"
+                  >
                     Forgot Password?
-                  </a>
+                  </button>
                 </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -172,6 +296,18 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
                 </div>
               </div>
 
+              <div className="flex items-center justify-between pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded text-slate-900 focus:ring-slate-900"
+                  />
+                  <span className="text-xs font-medium text-slate-600">Remember me</span>
+                </label>
+              </div>
+
               <button
                 type="submit"
                 className="w-full py-3 px-4 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 shadow-md transition-all flex items-center justify-center gap-2"
@@ -185,6 +321,10 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
                   type="button"
                   onClick={() => {
                     setError('');
+                    setName('');
+                    setEmail('');
+                    setPassword('');
+                    setConfirmPassword('');
                     setIsRegistering(true);
                   }}
                   className="text-xs font-bold text-[#16B296] hover:underline"
@@ -239,6 +379,29 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
                     required
                   />
                 </div>
+
+                {/* Password Criteria Checklist */}
+                <div className="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
+                  <div className="font-semibold text-slate-700">Password requirements:</div>
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-slate-500">
+                    <div className={`flex items-center gap-1.5 ${isMinLength ? 'text-emerald-600 font-bold' : ''}`}>
+                      {isMinLength ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1 shrink-0" />}
+                      8+ characters
+                    </div>
+                    <div className={`flex items-center gap-1.5 ${hasUpper ? 'text-emerald-600 font-bold' : ''}`}>
+                      {hasUpper ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1 shrink-0" />}
+                      1 uppercase
+                    </div>
+                    <div className={`flex items-center gap-1.5 ${hasDigit ? 'text-emerald-600 font-bold' : ''}`}>
+                      {hasDigit ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1 shrink-0" />}
+                      1 number
+                    </div>
+                    <div className={`flex items-center gap-1.5 ${hasSpecial ? 'text-emerald-600 font-bold' : ''}`}>
+                      {hasSpecial ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1 shrink-0" />}
+                      1 special char
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div>
@@ -269,6 +432,10 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
                   type="button"
                   onClick={() => {
                     setError('');
+                    setName('');
+                    setEmail('');
+                    setPassword('');
+                    setConfirmPassword('');
                     setIsRegistering(false);
                   }}
                   className="text-xs font-bold text-slate-600 hover:underline"
@@ -279,9 +446,70 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
             </form>
           )}
 
+          {/* Social Logins */}
+          <div className="pt-2 space-y-3">
+            <div className="relative flex items-center justify-center">
+              <div className="w-full border-t border-slate-200" />
+              <span className="absolute bg-white px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Or continue with
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={handleGoogleAuth}
+                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs hover:border-slate-300 active:scale-[0.98]"
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                  <path
+                    fill="#4285F4"
+                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                  />
+                </svg>
+                Google
+              </button>
+
+              <button
+                type="button"
+                onClick={handleAppleAuth}
+                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-2xs active:scale-[0.98]"
+              >
+                <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.09c.66-.82 1.12-1.96.99-3.09-1 .04-2.22.68-2.92 1.5-.62.72-1.17 1.88-1.02 3 1.12.09 2.29-.58 2.95-1.41z"/>
+                </svg>
+                Apple
+              </button>
+            </div>
+          </div>
+
         </div>
 
       </div>
+
+      {/* Social Authentication Modal */}
+      <SocialAuthModal
+        isOpen={Boolean(socialProvider)}
+        provider={socialProvider}
+        targetRole="CLIENT"
+        onClose={() => setSocialProvider(null)}
+        onSuccess={(socialEmail, socialName) => {
+          setSocialProvider(null);
+          loginAs('CLIENT', socialEmail, socialName);
+        }}
+      />
     </div>
   );
 };

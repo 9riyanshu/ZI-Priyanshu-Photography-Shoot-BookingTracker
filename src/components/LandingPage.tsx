@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Logo } from './Logo';
+import { LegalPage } from './legal/LegalPage';
 import {
   Eye,
   Route,
@@ -21,16 +22,23 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
-  const [activeTab, setActiveTab] = useState<'home' | 'features' | 'pricing' | 'contact'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'mission-vision' | 'how-it-works' | 'capabilities'>('home');
   const [showContactModal, setShowContactModal] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [legalTab, setLegalTab] = useState<'privacy' | 'terms' | null>(null);
 
-  const scrollToSection = (id: string, tab: 'home' | 'features' | 'pricing' | 'contact') => {
+  if (legalTab) {
+    return (
+      <LegalPage
+        initialTab={legalTab}
+        onBack={() => setLegalTab(null)}
+        onGetStarted={onGetStarted}
+      />
+    );
+  }
+
+  const scrollToSection = (id: string, tab: 'home' | 'mission-vision' | 'how-it-works' | 'capabilities') => {
     setActiveTab(tab);
-    if (tab === 'contact') {
-      setShowContactModal(true);
-      return;
-    }
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
@@ -63,28 +71,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               Home
             </button>
             <button
-              onClick={() => scrollToSection('features', 'features')}
+              onClick={() => scrollToSection('mission-vision', 'mission-vision')}
               className={`text-sm font-medium transition-colors ${
-                activeTab === 'features' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
+                activeTab === 'mission-vision' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
               }`}
             >
-              Features
+              Mission & Vision
             </button>
             <button
-              onClick={() => scrollToSection('pricing', 'pricing')}
+              onClick={() => scrollToSection('how-it-works', 'how-it-works')}
               className={`text-sm font-medium transition-colors ${
-                activeTab === 'pricing' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
+                activeTab === 'how-it-works' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
               }`}
             >
-              Pricing
+              How It Works
             </button>
             <button
-              onClick={() => scrollToSection('contact', 'contact')}
+              onClick={() => scrollToSection('capabilities', 'capabilities')}
               className={`text-sm font-medium transition-colors ${
-                activeTab === 'contact' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
+                activeTab === 'capabilities' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
               }`}
             >
-              Contact
+              Capabilities
             </button>
           </nav>
 
@@ -139,27 +147,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
 
           {/* Hero Image Preview */}
           <div className="w-full max-w-[1024px] mx-auto px-6 mt-16 relative z-10">
-            <div className="bg-white p-3 rounded-2xl border border-[#e2e8f0] shadow-2xl relative group overflow-hidden">
+            <div className="bg-white p-3 rounded-2xl border border-[#e2e8f0] shadow-2xl relative overflow-hidden">
               <img
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuAy_wNKLPTDnfp-yIe_vcwKgSz6bnjdK4dGYZSwrR1ORX0WRfU6ezUW8qBNnebrXkwOgtlkivR9gQ7mETubDvSyiXh9XVfHIHWxWqg3Kr8rvp5Bh5EnV3Aefjbc3RD-vwVL11KiPPu8Ru6EAPUf7TGxZBZRHn1qOrdF1CiqayDuK2YhV712sqxueNV0QOBcIJ2TOkoyF6PlcEaM736b-AaufKEnMKP_LlWLNtaTVeowB0ILPxK6w0LjhA"
                 alt="Modern Photography Studio Dashboard"
                 className="w-full h-auto aspect-[16/9] object-cover rounded-xl"
               />
-              <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl flex items-center justify-center">
-                <button
-                  onClick={onGetStarted}
-                  className="bg-white text-[#0f172a] font-bold px-6 py-3 rounded-xl shadow-lg border border-[#e2e8f0] flex items-center gap-2 hover:bg-[#16b296] hover:text-white transition-colors"
-                >
-                  Explore Studio Demo
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           </div>
         </section>
 
         {/* Vision & Mission Section */}
-        <section id="features" className="py-24 px-6 lg:px-8 bg-[#f8faf9] border-b border-[#e2e8f0]">
+        <section id="mission-vision" className="py-24 px-6 lg:px-8 bg-[#f8faf9] border-b border-[#e2e8f0]">
           <div className="max-w-[1024px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Vision Card */}
             <div className="bg-white p-10 rounded-2xl border border-[#e2e8f0] hover:shadow-xl transition-all duration-300">
@@ -234,7 +233,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
         </section>
 
         {/* Capabilities Section */}
-        <section className="py-28 px-6 lg:px-8 bg-[#f8faf9] border-b border-[#e2e8f0]">
+        <section id="capabilities" className="py-28 px-6 lg:px-8 bg-[#f8faf9] border-b border-[#e2e8f0]">
           <div className="max-w-3xl mx-auto text-center mb-16">
             <span className="font-bold text-xs text-[#16b296] uppercase tracking-widest block mb-3">Capabilities</span>
             <h2 className="font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#0f172a] tracking-tight">Core Qualities</h2>
@@ -287,97 +286,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           </div>
         </section>
 
-        {/* Pricing Section */}
-        <section id="pricing" className="py-28 px-6 lg:px-8 bg-white border-b border-[#e2e8f0]">
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <span className="font-bold text-xs text-[#16b296] uppercase tracking-widest block mb-3">Transparent Plans</span>
-            <h2 className="font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#0f172a] tracking-tight">
-              Simple Pricing for Growing Studios
-            </h2>
-            <p className="text-base text-[#475569] mt-4 font-medium">
-              Choose the right tier to automate your photography pipeline.
-            </p>
-          </div>
-
-          <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Starter */}
-            <div className="bg-[#f8faf9] p-8 rounded-3xl border border-[#e2e8f0] flex flex-col justify-between hover:shadow-lg transition-all">
-              <div>
-                <h3 className="font-extrabold text-xl text-[#0f172a]">Solo Photographer</h3>
-                <p className="text-xs text-[#475569] mt-1 font-medium">For independent creators starting out</p>
-                <div className="my-6">
-                  <span className="text-4xl font-black text-[#0f172a]">$29</span>
-                  <span className="text-sm font-semibold text-[#475569]"> / month</span>
-                </div>
-                <ul className="space-y-3 text-sm text-[#475569] font-medium">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Up to 15 active shoots/mo</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Client booking portal</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> High-res photo galleries</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Invoice & deposit tracking</li>
-                </ul>
-              </div>
-              <button
-                onClick={onGetStarted}
-                className="mt-8 w-full py-3 rounded-xl bg-white border border-[#e2e8f0] font-bold text-sm text-[#0f172a] hover:bg-[#16b296] hover:text-white transition-all shadow-xs"
-              >
-                Get Started
-              </button>
-            </div>
-
-            {/* Pro Studio */}
-            <div className="bg-white p-8 rounded-3xl border-2 border-[#16b296] shadow-xl relative flex flex-col justify-between transform md:-translate-y-2">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#16b296] text-white text-xs font-extrabold uppercase px-4 py-1 rounded-full tracking-wider shadow-xs">
-                Most Popular
-              </div>
-              <div>
-                <h3 className="font-extrabold text-xl text-[#0f172a]">Pro Studio</h3>
-                <p className="text-xs text-[#475569] mt-1 font-medium">For busy photographers & small teams</p>
-                <div className="my-6">
-                  <span className="text-4xl font-black text-[#0f172a]">$59</span>
-                  <span className="text-sm font-semibold text-[#475569]"> / month</span>
-                </div>
-                <ul className="space-y-3 text-sm text-[#475569] font-medium">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Unlimited active shoots</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Custom client sign-offs</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Delivery pipeline boards</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Multi-calendar sync</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Custom branding & domains</li>
-                </ul>
-              </div>
-              <button
-                onClick={onGetStarted}
-                className="mt-8 w-full py-3.5 rounded-xl bg-[#16b296] text-white font-bold text-sm hover:bg-[#006b59] transition-all shadow-md"
-              >
-                Start Free Trial
-              </button>
-            </div>
-
-            {/* Agency */}
-            <div className="bg-[#f8faf9] p-8 rounded-3xl border border-[#e2e8f0] flex flex-col justify-between hover:shadow-lg transition-all">
-              <div>
-                <h3 className="font-extrabold text-xl text-[#0f172a]">Studio Agency</h3>
-                <p className="text-xs text-[#475569] mt-1 font-medium">For high-volume production teams</p>
-                <div className="my-6">
-                  <span className="text-4xl font-black text-[#0f172a]">$119</span>
-                  <span className="text-sm font-semibold text-[#475569]"> / month</span>
-                </div>
-                <ul className="space-y-3 text-sm text-[#475569] font-medium">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Multi-photographer team accounts</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Advanced Analytics & Reports</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Dedicated Account Manager</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-[#16b296]" /> Priority 24/7 Support</li>
-                </ul>
-              </div>
-              <button
-                onClick={onGetStarted}
-                className="mt-8 w-full py-3 rounded-xl bg-white border border-[#e2e8f0] font-bold text-sm text-[#0f172a] hover:bg-[#16b296] hover:text-white transition-all shadow-xs"
-              >
-                Contact Sales
-              </button>
-            </div>
-          </div>
-        </section>
-
         {/* CTA Section */}
         <section className="py-24 px-6 lg:px-8 bg-[#f8faf9]">
           <div className="max-w-[1024px] mx-auto bg-white border border-[#e2e8f0] rounded-3xl p-12 sm:p-16 lg:p-20 text-center shadow-md">
@@ -400,28 +308,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
       </main>
 
       {/* Footer */}
-      <footer className="bg-gray-900 border-t border-gray-800 py-12 px-6 lg:px-8 text-white">
+      <footer className="bg-[#16b296] border-t border-[#12937c] py-12 px-6 lg:px-8 text-[#05251f]">
         <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="flex-shrink-0">
             <button onClick={() => scrollToSection('hero', 'home')} className="focus:outline-none">
-              <Logo variant="dark" size="lg" />
+              <Logo variant="mono" size="lg" />
             </button>
           </div>
 
           <div className="text-center">
-            <span className="text-gray-400 text-sm font-medium">
+            <span className="text-[#05251f]/80 text-sm font-semibold">
               © 2026 Zimozi ShootFlow. All rights reserved.
             </span>
           </div>
 
-          <div className="flex items-center gap-8 text-gray-400 text-sm font-medium">
-            <button onClick={() => setShowContactModal(true)} className="hover:text-[#16b296] transition-colors">
+          <div className="flex items-center gap-8 text-[#05251f]/80 text-sm font-semibold">
+            <button onClick={() => setLegalTab('privacy')} className="hover:text-white transition-colors">
               Privacy Policy
             </button>
-            <button onClick={() => setShowContactModal(true)} className="hover:text-[#16b296] transition-colors">
+            <button onClick={() => setLegalTab('terms')} className="hover:text-white transition-colors">
               Terms of Service
             </button>
-            <button onClick={() => setShowContactModal(true)} className="hover:text-[#16b296] transition-colors">
+            <button onClick={() => setShowContactModal(true)} className="hover:text-white transition-colors">
               Contact Us
             </button>
           </div>

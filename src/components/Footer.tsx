@@ -24,10 +24,10 @@ export const Footer: React.FC = () => {
     <>
       <footer className="bg-[#16b296] text-[#05251f] pt-12 pb-8 border-t border-[#12937c]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#12937c]/60">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-10 border-b border-[#12937c]/60">
           
           {/* Brand Info */}
-          <div className="md:col-span-6 space-y-4">
+          <div className="md:col-span-12 lg:col-span-4 space-y-4">
             <Logo variant="mono" size="lg" />
             <p className="text-sm text-[#05251f]/85 max-w-sm leading-relaxed pt-2 font-medium">
               Professional photography workflow management platform for modern creators. From booking to delivery, all in one flow.
@@ -40,9 +40,9 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Column 1: Product */}
-          <div className="md:col-span-3 space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#031915]">Product</h4>
+          {/* Column 1: Platform */}
+          <div className="md:col-span-4 lg:col-span-3 space-y-3 lg:pl-8">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#031915]">Platform</h4>
             <ul className="space-y-2 text-sm text-[#05251f]/80 font-semibold">
               <li>
                 <button onClick={() => handleProductLink('dashboard')} className="hover:text-white transition-colors">
@@ -64,6 +64,13 @@ export const Footer: React.FC = () => {
                   Pipeline
                 </button>
               </li>
+            </ul>
+          </div>
+
+          {/* Column 2: Workspace */}
+          <div className="md:col-span-4 lg:col-span-3 space-y-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#031915]">Workspace</h4>
+            <ul className="space-y-2 text-sm text-[#05251f]/80 font-semibold">
               <li>
                 <button onClick={() => handleProductLink('deliverables')} className="hover:text-white transition-colors">
                   Deliverables
@@ -82,12 +89,11 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Column 2: Support */}
-          <div className="md:col-span-3 space-y-3">
+          {/* Column 3: Support */}
+          <div className="md:col-span-4 lg:col-span-2 space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-[#031915]">Support</h4>
             <ul className="space-y-2 text-sm text-[#05251f]/80 font-semibold">
               <li><button onClick={() => handleProductLink('contact')} className="hover:text-white transition-colors">Contact Us</button></li>
-              <li><button onClick={() => handleProductLink('contact')} className="hover:text-white transition-colors">Feedback & Requests</button></li>
             </ul>
           </div>
 

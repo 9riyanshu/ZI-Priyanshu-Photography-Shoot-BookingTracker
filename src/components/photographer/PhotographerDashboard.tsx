@@ -323,6 +323,19 @@ export const PhotographerDashboard: React.FC = () => {
                         );
                       })}
                     </div>
+                    
+                    {/* Legend */}
+                    <div className="flex items-center justify-center gap-4 pt-1">
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Confirmed
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Deliverables
+                      </div>
+                    </div>
                   </div>
 
                   {/* Selected Date Inspector in Popover */}

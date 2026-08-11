@@ -28,7 +28,7 @@ export const Logo: React.FC<LogoProps> = ({
     'h-14 sm:h-20 max-h-24';
 
   return (
-    <div className={`inline-flex items-center ${className}`}>
+    <div className={`inline-flex items-center dark-logo-adapt ${className}`}>
       <img
         src={logoImgUrl}
         alt="Zimozi ShootFlow"

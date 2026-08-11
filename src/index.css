@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --color-zimozi: #16B296;
   --color-zimozi-dark: #118C76;
   --color-zimozi-bg: #f4f8f7;
@@ -9,10 +10,176 @@
 }
 
 body {
-  font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   background-color: #f4f8f7;
   color: #1e293b;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Global dark mode overrides */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #080e1a !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark main,
+html.dark section {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  background-color: #080e1a !important;
+}
+
+/* Navbar option wrapper (Light mode: dark slate container, Dark mode: crisp white container) */
+.navbar-option-wrapper {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
+.navbar-option-wrapper .nav-item-inactive {
+  color: #cbd5e1 !important;
+}
+
+.navbar-option-wrapper .nav-item-inactive:hover {
+  color: #ffffff !important;
+  background-color: rgba(30, 41, 59, 0.8) !important;
+}
+
+html.dark .navbar-option-wrapper {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+html.dark .navbar-option-wrapper .nav-item-inactive {
+  color: #334155 !important;
+}
+
+html.dark .navbar-option-wrapper .nav-item-inactive:hover {
+  color: #0f172a !important;
+  background-color: #f1f5f9 !important;
+}
+
+/* Header & Nav in dark mode */
+html.dark header {
+  background-color: rgba(8, 14, 26, 0.95) !important;
+  border-color: #1f293d !important;
+}
+
+/* Darken page section backgrounds and light canvas areas */
+html.dark .bg-\[\#f4f8f7\],
+html.dark .bg-\[\#f8faf9\],
+html.dark .bg-\[\#f8fbfb\],
+html.dark .bg-\[\#eef7f5\],
+html.dark .bg-\[\#f0f8f6\],
+html.dark .bg-slate-50,
+html.dark .bg-slate-100\/50 {
+  background-color: #080e1a !important;
+}
+
+/* Darken translucent background gradient overlays for background image sections */
+html.dark .from-\[\#f0f8f6\]\/85,
+html.dark .from-\[\#f8faf9\]\/90,
+html.dark .from-white\/90 {
+  background: linear-gradient(180deg, rgba(8, 14, 26, 0.92), rgba(12, 20, 36, 0.88)) !important;
+}
+
+/* Cards & Containers in Dark Mode */
+html.dark .bg-white,
+html.dark .bg-white\/90,
+html.dark .bg-white\/95 {
+  background-color: #111827 !important;
+  border-color: #1f293d !important;
+  color: #f8fafc !important;
+  box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.6), 0 8px 12px -6px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Headings: Outfit Display Font, tight letter-spacing for modern punchy headers */
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4,
+html.dark h5,
+html.dark h6,
+html.dark .text-\[\#0f172a\],
+html.dark .text-\[\#0F172A\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #ffffff !important;
+}
+
+/* Paragraphs & Body text in Dark Mode */
+html.dark p,
+html.dark .text-\[\#475569\],
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* Borders in Dark Mode */
+html.dark .border,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/90,
+html.dark .border-\[\#e2e8f0\] {
+  border-color: #1f293d !important;
+}
+
+/* Logo image in Dark Mode: converts black text to white while preserving teal brand color */
+html.dark .dark-logo-adapt img[alt="Zimozi ShootFlow"],
+html.dark header img[alt="Zimozi ShootFlow"],
+html.dark nav img[alt="Zimozi ShootFlow"],
+html.dark main img[alt="Zimozi ShootFlow"] {
+  filter: invert(1) hue-rotate(180deg) !important;
+}
+
+/* Footer: Preserved 100% identical to light mode in both light & dark themes */
+footer,
+html.dark footer {
+  background-color: #16b296 !important;
+  border-color: #12937c !important;
+  color: #05251f !important;
+}
+
+html.dark footer span,
+html.dark footer p,
+html.dark footer div,
+html.dark footer label,
+html.dark footer button,
+html.dark footer a {
+  color: rgba(5, 37, 31, 0.85) !important;
+}
+
+html.dark footer button:hover,
+html.dark footer a:hover {
+  color: #ffffff !important;
+}
+
+/* Footer logo: Exactly identical in both light and dark mode */
+footer img,
+html.dark footer img,
+footer img[alt="Zimozi ShootFlow"],
+html.dark footer img[alt="Zimozi ShootFlow"],
+html.dark footer .dark-logo-adapt img[alt="Zimozi ShootFlow"] {
+  filter: none !important;
+  mix-blend-mode: multiply !important;
 }
 
 /* Custom scrollbar for Kanban & tables */
@@ -30,3 +197,11 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+

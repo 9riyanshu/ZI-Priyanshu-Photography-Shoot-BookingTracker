@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 // Auth & Landing Components
 import { LandingPage } from './components/LandingPage';
@@ -109,8 +110,10 @@ const MainAppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <AppProvider>
-      <MainAppContent />
-    </AppProvider>
+    <ThemeProvider>
+      <AppProvider>
+        <MainAppContent />
+      </AppProvider>
+    </ThemeProvider>
   );
 }

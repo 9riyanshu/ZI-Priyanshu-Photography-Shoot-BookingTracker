@@ -4,6 +4,7 @@ import { PhotographerTab } from '../types';
 import { Logo } from './Logo';
 import { NotificationsDrawer } from './NotificationsDrawer';
 import { GlobalSearchModal } from './GlobalSearchModal';
+import { ThemeToggle } from './ThemeToggle';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -60,17 +61,17 @@ export const PhotographerNav: React.FC = () => {
               </button>
 
               {/* Desktop Nav Items */}
-              <nav className="hidden lg:flex items-center gap-1">
+              <nav className="hidden lg:flex items-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
                 {navItems.map(item => {
                   const isActive = photographerTab === item.tab;
                   return (
                     <button
                       key={item.tab}
                       onClick={() => handleTabClick(item.tab)}
-                      className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 border ${
                         isActive
-                          ? 'bg-emerald-50 text-[#118C76] shadow-2xs border border-emerald-200/60'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                          ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
+                          : 'border-transparent nav-item-inactive'
                       }`}
                     >
                       {item.icon}
@@ -84,6 +85,9 @@ export const PhotographerNav: React.FC = () => {
             {/* Right Controls */}
             <div className="flex items-center gap-2">
               
+              {/* Dark/Light mode switch */}
+              <ThemeToggle />
+
               {/* Search trigger */}
               <button
                 onClick={() => setIsSearchOpen(true)}

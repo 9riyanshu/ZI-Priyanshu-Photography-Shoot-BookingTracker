@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { Logo } from './Logo';
 import { LegalPage } from './legal/LegalPage';
+import { ThemeToggle } from './ThemeToggle';
+import visionBg from '../assets/images/bright_vision_bg_1786431232884.jpg';
+import workflowBg from '../assets/images/bright_workflow_bg_1786431248525.jpg';
+import capabilitiesBg from '../assets/images/bright_capabilities_bg_1786431266449.jpg';
+import ctaBg from '../assets/images/bright_studio_cta_bg_1786431110219.jpg';
 import {
   Eye,
   Route,
@@ -61,42 +66,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             </button>
           </div>
 
-          <nav className="hidden md:flex items-center justify-center gap-8">
+          <nav className="hidden md:flex items-center justify-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
             <button
               onClick={() => scrollToSection('hero', 'home')}
-              className={`text-sm font-medium transition-colors ${
-                activeTab === 'home' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
+              className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all duration-200 border ${
+                activeTab === 'home'
+                  ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
+                  : 'border-transparent nav-item-inactive'
               }`}
             >
               Home
             </button>
             <button
               onClick={() => scrollToSection('mission-vision', 'mission-vision')}
-              className={`text-sm font-medium transition-colors ${
-                activeTab === 'mission-vision' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
+              className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all duration-200 border ${
+                activeTab === 'mission-vision'
+                  ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
+                  : 'border-transparent nav-item-inactive'
               }`}
             >
               Mission & Vision
             </button>
             <button
               onClick={() => scrollToSection('how-it-works', 'how-it-works')}
-              className={`text-sm font-medium transition-colors ${
-                activeTab === 'how-it-works' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
+              className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all duration-200 border ${
+                activeTab === 'how-it-works'
+                  ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
+                  : 'border-transparent nav-item-inactive'
               }`}
             >
               How It Works
             </button>
             <button
               onClick={() => scrollToSection('capabilities', 'capabilities')}
-              className={`text-sm font-medium transition-colors ${
-                activeTab === 'capabilities' ? 'text-[#16b296] font-semibold' : 'text-[#475569] hover:text-[#0f172a]'
+              className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all duration-200 border ${
+                activeTab === 'capabilities'
+                  ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
+                  : 'border-transparent nav-item-inactive'
               }`}
             >
               Capabilities
             </button>
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <ThemeToggle />
             <button
               onClick={onGetStarted}
               className="font-semibold text-sm text-[#475569] hover:text-[#0f172a] px-4 py-2 transition-colors rounded-md"
@@ -158,11 +172,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
         </section>
 
         {/* Vision & Mission Section */}
-        <section id="mission-vision" className="py-24 px-6 lg:px-8 bg-[#f8faf9] border-b border-[#e2e8f0]">
-          <div className="max-w-[1024px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+        <section id="mission-vision" className="relative py-24 px-6 lg:px-8 bg-[#eef7f5] border-b border-[#e2e8f0] overflow-hidden">
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-35 transform scale-105"
+            style={{ backgroundImage: `url(${visionBg})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#f0f8f6]/85 via-[#e8f5f2]/70 to-[#f0f8f6]/85 backdrop-blur-3xs" />
+          
+          <div className="relative z-10 max-w-[1024px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Vision Card */}
-            <div className="bg-white p-10 rounded-2xl border border-[#e2e8f0] hover:shadow-xl transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#f8faf9] border border-[#e2e8f0] shadow-xs flex items-center justify-center mb-8 text-[#16b296]">
+            <div className="bg-white/90 backdrop-blur-md p-10 rounded-3xl border border-slate-200/80 shadow-lg hover:shadow-2xl hover:border-[#16b296]/40 transition-all duration-300 group">
+              <div className="w-12 h-12 rounded-2xl bg-[#16b296]/10 border border-[#16b296]/20 shadow-2xs flex items-center justify-center mb-8 text-[#16b296] group-hover:scale-110 transition-transform">
                 <Eye className="w-6 h-6" />
               </div>
               <h3 className="font-bold text-2xl text-[#0f172a] mb-4 tracking-tight">Our Vision</h3>
@@ -172,8 +192,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             </div>
 
             {/* Mission Card */}
-            <div className="bg-white p-10 rounded-2xl border border-[#e2e8f0] hover:shadow-xl transition-all duration-300">
-              <div className="w-12 h-12 rounded-xl bg-[#f8faf9] border border-[#e2e8f0] shadow-xs flex items-center justify-center mb-8 text-[#16b296]">
+            <div className="bg-white/90 backdrop-blur-md p-10 rounded-3xl border border-slate-200/80 shadow-lg hover:shadow-2xl hover:border-[#16b296]/40 transition-all duration-300 group">
+              <div className="w-12 h-12 rounded-2xl bg-[#16b296]/10 border border-[#16b296]/20 shadow-2xs flex items-center justify-center mb-8 text-[#16b296] group-hover:scale-110 transition-transform">
                 <Route className="w-6 h-6" />
               </div>
               <h3 className="font-bold text-2xl text-[#0f172a] mb-4 tracking-tight">Our Mission</h3>
@@ -185,19 +205,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
         </section>
 
         {/* How it Works Section */}
-        <section id="how-it-works" className="py-28 px-6 lg:px-8 bg-white border-b border-[#e2e8f0]">
-          <div className="max-w-3xl mx-auto text-center mb-20">
+        <section id="how-it-works" className="relative py-28 px-6 lg:px-8 bg-[#f8fbfb] border-b border-[#e2e8f0] overflow-hidden">
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-35 transform scale-105"
+            style={{ backgroundImage: `url(${workflowBg})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-[#f2f9f8]/75 to-white/90 backdrop-blur-3xs" />
+
+          <div className="relative z-10 max-w-3xl mx-auto text-center mb-20">
             <span className="font-bold text-xs text-[#16b296] uppercase tracking-widest block mb-3">How It Works</span>
             <h2 className="font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#0f172a] tracking-tight">
               From Booking to Delivery
             </h2>
           </div>
 
-          <div className="max-w-[1024px] mx-auto relative">
-            <div className="hidden md:block absolute top-1/2 left-0 right-0 h-0.5 bg-[#e2e8f0] -translate-y-1/2 z-0" />
+          <div className="max-w-[1024px] mx-auto relative z-10">
+            <div className="hidden md:block absolute top-1/2 left-0 right-0 h-0.5 bg-[#16b296]/30 -translate-y-1/2 z-0" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
               {/* Step 1 */}
-              <div className="bg-[#f8faf9] p-8 rounded-2xl border border-[#e2e8f0] text-center shadow-xs hover:shadow-md transition-all">
+              <div className="bg-white/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 text-center shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all">
                 <div className="w-16 h-16 rounded-full bg-[#16b296] text-white flex items-center justify-center mx-auto mb-6 shadow-md border-4 border-white">
                   <CalendarCheck className="w-7 h-7" />
                 </div>
@@ -208,7 +234,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               </div>
 
               {/* Step 2 */}
-              <div className="bg-[#f8faf9] p-8 rounded-2xl border border-[#e2e8f0] text-center shadow-xs hover:shadow-md transition-all">
+              <div className="bg-white/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 text-center shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all">
                 <div className="w-16 h-16 rounded-full bg-[#16b296] text-white flex items-center justify-center mx-auto mb-6 shadow-md border-4 border-white">
                   <Camera className="w-7 h-7" />
                 </div>
@@ -219,7 +245,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               </div>
 
               {/* Step 3 */}
-              <div className="bg-[#f8faf9] p-8 rounded-2xl border border-[#e2e8f0] text-center shadow-xs hover:shadow-md transition-all">
+              <div className="bg-white/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 text-center shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all">
                 <div className="w-16 h-16 rounded-full bg-[#16b296] text-white flex items-center justify-center mx-auto mb-6 shadow-md border-4 border-white">
                   <Send className="w-7 h-7" />
                 </div>
@@ -233,15 +259,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
         </section>
 
         {/* Capabilities Section */}
-        <section id="capabilities" className="py-28 px-6 lg:px-8 bg-[#f8faf9] border-b border-[#e2e8f0]">
-          <div className="max-w-3xl mx-auto text-center mb-16">
+        <section id="capabilities" className="relative py-28 px-6 lg:px-8 bg-[#eef7f5] border-b border-[#e2e8f0] overflow-hidden">
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-35 transform scale-105"
+            style={{ backgroundImage: `url(${capabilitiesBg})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#f0f8f6]/85 via-[#e8f5f2]/70 to-[#f0f8f6]/85 backdrop-blur-3xs" />
+
+          <div className="relative z-10 max-w-3xl mx-auto text-center mb-16">
             <span className="font-bold text-xs text-[#16b296] uppercase tracking-widest block mb-3">Capabilities</span>
             <h2 className="font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#0f172a] tracking-tight">Core Qualities</h2>
           </div>
 
-          <div className="max-w-[1280px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="relative z-10 max-w-[1280px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Cap 1 */}
-            <div className="bg-white p-8 rounded-2xl border border-[#e2e8f0] shadow-xs hover:shadow-lg transition-all duration-300">
+            <div className="bg-white/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
               <div className="w-10 h-10 rounded-xl bg-[#16b296]/10 text-[#16b296] flex items-center justify-center mb-6">
                 <Workflow className="w-5 h-5" />
               </div>
@@ -252,7 +284,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             </div>
 
             {/* Cap 2 */}
-            <div className="bg-white p-8 rounded-2xl border border-[#e2e8f0] shadow-xs hover:shadow-lg transition-all duration-300">
+            <div className="bg-white/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
               <div className="w-10 h-10 rounded-xl bg-[#16b296]/10 text-[#16b296] flex items-center justify-center mb-6">
                 <Handshake className="w-5 h-5" />
               </div>
@@ -263,7 +295,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             </div>
 
             {/* Cap 3 */}
-            <div className="bg-white p-8 rounded-2xl border border-[#e2e8f0] shadow-xs hover:shadow-lg transition-all duration-300">
+            <div className="bg-white/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
               <div className="w-10 h-10 rounded-xl bg-[#16b296]/10 text-[#16b296] flex items-center justify-center mb-6">
                 <Kanban className="w-5 h-5" />
               </div>
@@ -274,7 +306,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             </div>
 
             {/* Cap 4 */}
-            <div className="bg-white p-8 rounded-2xl border border-[#e2e8f0] shadow-xs hover:shadow-lg transition-all duration-300">
+            <div className="bg-white/90 backdrop-blur-md p-8 rounded-3xl border border-slate-200/80 shadow-md hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
               <div className="w-10 h-10 rounded-xl bg-[#16b296]/10 text-[#16b296] flex items-center justify-center mb-6">
                 <Lock className="w-5 h-5" />
               </div>
@@ -287,8 +319,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
         </section>
 
         {/* CTA Section */}
-        <section className="py-24 px-6 lg:px-8 bg-[#f8faf9]">
-          <div className="max-w-[1024px] mx-auto bg-white border border-[#e2e8f0] rounded-3xl p-12 sm:p-16 lg:p-20 text-center shadow-md">
+        <section className="relative py-24 px-6 lg:px-8 bg-[#eef7f5] border-t border-[#e2e8f0] overflow-hidden">
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 transform scale-105"
+            style={{ backgroundImage: `url(${ctaBg})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f0f8f6]/85 via-[#e8f5f2]/70 to-[#f0f8f6]/85 backdrop-blur-3xs" />
+
+          <div className="relative z-10 max-w-[1024px] mx-auto bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-3xl p-12 sm:p-16 lg:p-20 text-center shadow-xl">
             <h2 className="font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#0f172a] mb-6 tracking-tight">
               Ready to streamline your studio?
             </h2>
@@ -298,7 +336,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <button
                 onClick={onGetStarted}
-                className="bg-[#16b296] text-white px-10 py-4 rounded-xl font-bold text-base hover:bg-[#006b59] transition-all shadow-md hover:shadow-lg w-full sm:w-auto cursor-pointer"
+                className="bg-[#16b296] text-white px-10 py-4 rounded-xl font-bold text-base hover:bg-[#006b59] transition-all shadow-md hover:shadow-lg w-full sm:w-auto cursor-pointer active:scale-98"
               >
                 Start your flow today
               </button>

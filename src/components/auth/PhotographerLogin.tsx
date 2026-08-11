@@ -6,6 +6,8 @@ import { ForgotPasswordScreen } from './ForgotPasswordScreen';
 import { VerifyEmailScreen } from './VerifyEmailScreen';
 import { SocialAuthModal } from './SocialAuthModal';
 import { isExistingEmail, registerEmail, getUserRoleByEmail } from './authUtils';
+import photographerBg from '../../assets/images/auth_photographer_bg_1786431665807.jpg';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface PhotographerLoginProps {
   onBackToRoleSelect: () => void;
@@ -128,8 +130,15 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f0f8f6] via-[#e3f2ef] to-[#d7ebe6] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl w-full mx-auto bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+    <div className="relative min-h-screen bg-[#eef7f5] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8 selection:bg-[#16B296] selection:text-white overflow-hidden">
+      {/* Outer Background Image & Soft Light Overlay */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 transform scale-105 pointer-events-none"
+        style={{ backgroundImage: `url(${photographerBg})` }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#f0f8f6]/85 via-[#e3f2ef]/75 to-[#d7ebe6]/85 backdrop-blur-3xs pointer-events-none" />
+
+      <div className="relative z-10 max-w-5xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
         
         {/* Left Panel: Photographer Hero Design & Quote */}
         <div className="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-8 sm:p-10 text-white bg-slate-950 overflow-hidden">
@@ -204,6 +213,8 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
               <ArrowLeft className="w-4 h-4" />
               Back to Role Selection
             </button>
+
+            <ThemeToggle />
           </div>
 
           {/* Header & Logo */}

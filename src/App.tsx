@@ -22,6 +22,7 @@ import { DeliverablesPage } from './components/photographer/DeliverablesPage';
 import { ClientSignOffPage } from './components/photographer/ClientSignOffPage';
 import { ClientsPage } from './components/photographer/ClientsPage';
 import { SettingsPage } from './components/photographer/SettingsPage';
+import { ContactPage } from './components/ContactPage';
 
 // Client Views
 import { ClientDashboard } from './components/client/ClientDashboard';
@@ -50,6 +51,7 @@ const MainAppContent: React.FC = () => {
           {photographerTab === 'client-signoff' && <ClientSignOffPage />}
           {photographerTab === 'clients' && <ClientsPage />}
           {photographerTab === 'settings' && <SettingsPage />}
+          {photographerTab === 'contact' && <ContactPage />}
         </main>
         <Footer />
       </div>
@@ -66,6 +68,7 @@ const MainAppContent: React.FC = () => {
           {clientTab === 'my-bookings' && <ClientBookingsPage />}
           {clientTab === 'my-deliverables' && <ClientDeliverablesPage />}
           {clientTab === 'profile' && <ClientProfilePage />}
+          {clientTab === 'contact' && <ContactPage />}
         </main>
         <Footer />
       </div>

@@ -15,6 +15,7 @@ export const Footer: React.FC = () => {
       if (tab === 'dashboard') setClientTab('dashboard');
       if (tab === 'bookings') setClientTab('my-bookings');
       if (tab === 'deliverables') setClientTab('my-deliverables');
+      if (tab === 'contact') setClientTab('contact');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -26,7 +27,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#12937c]/60">
           
           {/* Brand Info */}
-          <div className="md:col-span-5 space-y-4">
+          <div className="md:col-span-6 space-y-4">
             <Logo variant="mono" size="lg" />
             <p className="text-sm text-[#05251f]/85 max-w-sm leading-relaxed pt-2 font-medium">
               Professional photography workflow management platform for modern creators. From booking to delivery, all in one flow.
@@ -40,7 +41,7 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Column 1: Product */}
-          <div className="md:col-span-2 space-y-3">
+          <div className="md:col-span-3 space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-[#031915]">Product</h4>
             <ul className="space-y-2 text-sm text-[#05251f]/80 font-semibold">
               <li>
@@ -70,30 +71,23 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <button onClick={() => handleProductLink('clients')} className="hover:text-white transition-colors">
-                  Clients
+                  Client Directory
+                </button>
+              </li>
+              <li>
+                <button onClick={() => handleProductLink('client-signoff')} className="hover:text-white transition-colors">
+                  Client Sign-off
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Column 2: Resources */}
-          <div className="md:col-span-2 space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#031915]">Resources</h4>
-            <ul className="space-y-2 text-sm text-[#05251f]/80 font-semibold">
-              <li><a href="#help" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">Help Center</a></li>
-              <li><a href="#docs" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">Documentation</a></li>
-              <li><a href="#new" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">What's New</a></li>
-              <li><a href="#cases" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">Case Studies</a></li>
-            </ul>
-          </div>
-
-          {/* Column 3: Support */}
+          {/* Column 2: Support */}
           <div className="md:col-span-3 space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-[#031915]">Support</h4>
             <ul className="space-y-2 text-sm text-[#05251f]/80 font-semibold">
-              <li><a href="#contact" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">Contact Support</a></li>
-              <li><a href="#issue" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">Report an Issue</a></li>
-              <li><a href="#feedback" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">Feedback & Requests</a></li>
+              <li><button onClick={() => handleProductLink('contact')} className="hover:text-white transition-colors">Contact Us</button></li>
+              <li><button onClick={() => handleProductLink('contact')} className="hover:text-white transition-colors">Feedback & Requests</button></li>
             </ul>
           </div>
 
@@ -109,9 +103,6 @@ export const Footer: React.FC = () => {
             <button onClick={() => setLegalModal('terms')} className="hover:text-white transition-colors">
               Terms of Service
             </button>
-            <a href="#accessibility" onClick={(e) => e.preventDefault()} className="hover:text-white transition-colors">
-              Accessibility
-            </a>
           </div>
         </div>
       </div>

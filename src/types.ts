@@ -8,14 +8,16 @@ export type PhotographerTab =
   | 'deliverables' 
   | 'clients' 
   | 'client-signoff' 
-  | 'settings';
+  | 'settings'
+  | 'contact';
 
 export type ClientTab = 
   | 'dashboard' 
   | 'book-shoot' 
   | 'my-bookings' 
   | 'my-deliverables' 
-  | 'profile';
+  | 'profile'
+  | 'contact';
 
 export type BookingStatus = 'Pending' | 'Confirmed' | 'Declined' | 'Completed' | 'Cancelled';
 

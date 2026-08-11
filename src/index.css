@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -66,6 +68,78 @@ html.dark .navbar-option-wrapper .nav-item-inactive:hover {
   background-color: #f1f5f9 !important;
 }
 
+/* Nav Dropdown Menus (Matches navbar-option-wrapper theme strictly) */
+.kpi-card-black-text,
+html.dark .kpi-card-black-text {
+  color: #000000 !important;
+}
+
+/* Glassmorphism KPI Cards */
+.glass-kpi-card {
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.06), inset 0 1px 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html.dark .glass-kpi-card {
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.nav-dropdown-menu {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #334155 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+}
+
+.nav-dropdown-menu .dropdown-item-inactive {
+  color: #334155 !important;
+}
+
+.nav-dropdown-menu .dropdown-item-inactive:hover {
+  color: #0f172a !important;
+  background-color: #f1f5f9 !important;
+}
+
+.nav-dropdown-menu .dropdown-item-active {
+  background-color: #ecfdf5 !important;
+  color: #16b296 !important;
+  font-weight: 700 !important;
+}
+
+.nav-dropdown-menu .dropdown-header-title {
+  color: #0f172a !important;
+}
+
+/* Dark mode nav dropdown menu */
+html.dark .nav-dropdown-menu {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+  color: #cbd5e1 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2) !important;
+}
+
+html.dark .nav-dropdown-menu .dropdown-item-inactive {
+  color: #cbd5e1 !important;
+}
+
+html.dark .nav-dropdown-menu .dropdown-item-inactive:hover {
+  color: #ffffff !important;
+  background-color: #1e293b !important;
+}
+
+html.dark .nav-dropdown-menu .dropdown-item-active {
+  background-color: #16b296 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+html.dark .nav-dropdown-menu .dropdown-header-title {
+  color: #ffffff !important;
+}
+
 /* Header & Nav in dark mode */
 html.dark header {
   background-color: rgba(8, 14, 26, 0.95) !important;
@@ -77,10 +151,60 @@ html.dark .bg-\[\#f4f8f7\],
 html.dark .bg-\[\#f8faf9\],
 html.dark .bg-\[\#f8fbfb\],
 html.dark .bg-\[\#eef7f5\],
-html.dark .bg-\[\#f0f8f6\],
-html.dark .bg-slate-50,
-html.dark .bg-slate-100\/50 {
+html.dark .bg-\[\#f0f8f6\] {
   background-color: #080e1a !important;
+}
+
+/* Sub-cards, inner boxes and list items in Dark Mode */
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/90,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/50,
+html.dark .bg-slate-100\/80,
+html.dark .bg-slate-100\/90,
+html.dark .bg-slate-200,
+html.dark .bg-slate-200\/80,
+html.dark .bg-slate-200\/90,
+html.dark .bg-emerald-50\/30,
+html.dark .bg-emerald-50\/40,
+html.dark .bg-emerald-50\/50 {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .bg-slate-50 span,
+html.dark .bg-slate-50\/80 span,
+html.dark .bg-slate-50\/90 span,
+html.dark .bg-slate-50\/50 span,
+html.dark .bg-slate-100 span,
+html.dark .bg-slate-100\/50 span,
+html.dark .bg-slate-100\/80 span,
+html.dark .bg-emerald-50\/30 span,
+html.dark .bg-emerald-50\/40 span,
+html.dark .bg-emerald-50\/50 span {
+  color: #e2e8f0 !important;
+}
+
+/* Status pills and avatars in Dark Mode */
+html.dark .bg-amber-100 {
+  background-color: rgba(217, 119, 6, 0.2) !important;
+  color: #fcd34d !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+html.dark .bg-rose-100 {
+  background-color: rgba(225, 29, 72, 0.2) !important;
+  color: #fda4af !important;
+  border-color: rgba(244, 63, 94, 0.3) !important;
+}
+
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
 }
 
 /* Darken translucent background gradient overlays for background image sections */
@@ -130,6 +254,45 @@ html.dark .text-slate-600 {
 
 html.dark .text-slate-500,
 html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* Form Inputs, Selects & Option Dropdowns */
+select,
+input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+textarea {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+select option,
+option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+html.dark select {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+html.dark select option,
+html.dark option {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+html.dark input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+html.dark textarea {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
   color: #94a3b8 !important;
 }
 

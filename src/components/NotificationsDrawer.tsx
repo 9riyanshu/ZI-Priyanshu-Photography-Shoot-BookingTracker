@@ -8,7 +8,7 @@ interface NotificationsDrawerProps {
 }
 
 export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({ isOpen, onClose }) => {
-  const { notifications, role, userEmail, markNotificationRead, setPhotographerTab, setClientTab } = useApp();
+  const { notifications, role, userEmail, markNotificationRead, markAllNotificationsRead, setPhotographerTab, setClientTab } = useApp();
 
   if (!isOpen) return null;
 
@@ -50,9 +50,22 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({ isOpen
               </div>
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Notifications</h3>
-                <p className="text-xs text-slate-500">
-                  {unreadCount > 0 ? `${unreadCount} unread update${unreadCount > 1 ? 's' : ''}` : 'All caught up!'}
-                </p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <p className="text-xs text-slate-500">
+                    {unreadCount > 0 ? `${unreadCount} unread update${unreadCount > 1 ? 's' : ''}` : 'All caught up!'}
+                  </p>
+                  {unreadCount > 0 && (
+                    <>
+                      <span className="w-1 h-1 rounded-full bg-slate-300" />
+                      <button
+                        onClick={markAllNotificationsRead}
+                        className="text-xs font-bold text-[#16B296] hover:text-[#118C76] hover:underline cursor-pointer"
+                      >
+                        Mark all as read
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
             <button

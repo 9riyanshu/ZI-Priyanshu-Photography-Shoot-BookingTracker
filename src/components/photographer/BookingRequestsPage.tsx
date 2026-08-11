@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const BookingRequestsPage: React.FC = () => {
-  const { bookings, confirmBooking, declineBooking, createBooking } = useApp();
+  const { bookings, confirmBooking, declineBooking, createBooking, formatCurrency } = useApp();
   const [filter, setFilter] = useState<BookingStatus | 'All'>('All');
   const [search, setSearch] = useState('');
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
@@ -25,9 +25,19 @@ export const BookingRequestsPage: React.FC = () => {
   const [clientName, setClientName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [shootType, setShootType] = useState<'Wedding' | 'Event' | 'Corporate' | 'Product' | 'Portrait' | 'Other'>('Wedding');
-  const [date, setDate] = useState('2026-09-01');
-  const [location, setLocation] = useState('Singapore');
+  const [date, setDate] = useState('');
+  const [location, setLocation] = useState('');
   const [packageType, setPackageType] = useState<'Basic' | 'Standard' | 'Premium'>('Standard');
+
+  const openNewBookingModal = () => {
+    setClientName('');
+    setClientEmail('');
+    setShootType('Wedding');
+    setDate('');
+    setLocation('');
+    setPackageType('Standard');
+    setIsNewBookingModalOpen(true);
+  };
 
   const filtered = bookings.filter(b => {
     if (filter !== 'All' && b.status !== filter) return false;
@@ -51,10 +61,18 @@ export const BookingRequestsPage: React.FC = () => {
       date,
       startTime: '10:00 AM',
       endTime: '06:00 PM',
-      location: location || 'Studio',
+      location: location || 'Singapore',
       packageType,
       amountSGD: packageType === 'Premium' ? 3800 : packageType === 'Standard' ? 1800 : 850
     });
+    
+    // Reset state & close
+    setClientName('');
+    setClientEmail('');
+    setShootType('Wedding');
+    setDate('');
+    setLocation('');
+    setPackageType('Standard');
     setIsNewBookingModalOpen(false);
   };
 
@@ -69,7 +87,7 @@ export const BookingRequestsPage: React.FC = () => {
         </div>
 
         <button
-          onClick={() => setIsNewBookingModalOpen(true)}
+          onClick={openNewBookingModal}
           className="px-4 py-2.5 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] shadow-sm transition-all flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
@@ -135,7 +153,7 @@ export const BookingRequestsPage: React.FC = () => {
                 </span>
 
                 <span className="text-[11px] font-bold text-slate-400">
-                  SGD ${b.amountSGD || 1800}
+                  {formatCurrency(b.amountSGD || 1800)}
                 </span>
               </div>
 
@@ -315,13 +333,14 @@ export const BookingRequestsPage: React.FC = () => {
                   <select
                     value={shootType}
                     onChange={(e) => setShootType(e.target.value as any)}
-                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                    className="w-full p-2.5 border border-slate-200 dark:border-slate-700 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                   >
                     <option value="Wedding">Wedding</option>
                     <option value="Event">Event</option>
                     <option value="Corporate">Corporate</option>
                     <option value="Product">Product</option>
                     <option value="Portrait">Portrait</option>
+                    <option value="Other">Other</option>
                   </select>
                 </div>
 
@@ -331,7 +350,7 @@ export const BookingRequestsPage: React.FC = () => {
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                     required
                   />
                 </div>
@@ -343,10 +362,23 @@ export const BookingRequestsPage: React.FC = () => {
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Studio A / Location"
-                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                  placeholder="e.g. Botanical Gardens, Singapore"
+                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                   required
                 />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Package</label>
+                <select
+                  value={packageType}
+                  onChange={(e) => setPackageType(e.target.value as any)}
+                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
+                >
+                  <option value="Basic">Basic ({formatCurrency(850, { excludeCode: true })})</option>
+                  <option value="Standard">Standard ({formatCurrency(1800, { excludeCode: true })})</option>
+                  <option value="Premium">Premium ({formatCurrency(3800, { excludeCode: true })})</option>
+                </select>
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">

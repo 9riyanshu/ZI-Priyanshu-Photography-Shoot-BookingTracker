@@ -16,11 +16,12 @@ import {
   LogOut,
   Menu,
   X,
-  ChevronDown
+  ChevronDown,
+  LifeBuoy
 } from 'lucide-react';
 
 export const ClientNav: React.FC = () => {
-  const { clientTab, setClientTab, notifications, logout, userEmail, userName } = useApp();
+  const { clientTab, setClientTab, notifications, logout, userEmail, userName, clientAvatar } = useApp();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -111,9 +112,17 @@ export const ClientNav: React.FC = () => {
                   onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
                   className="flex items-center gap-2.5 p-1.5 pr-3 rounded-full hover:bg-slate-100 transition-colors border border-slate-200/80 bg-slate-50/50"
                 >
-                  <div className="w-7 h-7 rounded-full bg-emerald-100 text-[#118C76] font-bold text-xs flex items-center justify-center">
-                    {(userName || 'Sarah Tan').charAt(0)}
-                  </div>
+                  {clientAvatar ? (
+                    <img
+                      src={clientAvatar}
+                      alt={userName || 'Sarah Tan'}
+                      className="w-7 h-7 rounded-full object-cover ring-1 ring-emerald-500"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center ring-1 ring-emerald-500">
+                      <User className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                    </div>
+                  )}
                   <div className="hidden sm:flex flex-col text-left">
                     <span className="text-xs font-bold text-slate-900 leading-tight">{userName || 'Sarah Tan'}</span>
                     <span className="text-[10px] text-slate-500 font-medium">Client Portal</span>
@@ -122,35 +131,48 @@ export const ClientNav: React.FC = () => {
                 </button>
 
                 {isProfileDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 text-slate-700">
-                    <div className="px-4 py-2 border-b border-slate-100">
-                      <p className="text-xs font-bold text-slate-900">{userName || 'Sarah Tan'}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{userEmail || 'client@shootflow.com'}</p>
+                  <div className="absolute right-0 mt-2 w-56 border rounded-2xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1 overflow-hidden nav-dropdown-menu">
+                    <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+                      <p className="text-xs font-bold dropdown-header-title">{userName || 'Sarah Tan'}</p>
+                      <p className="text-[11px] opacity-70 truncate">{userEmail || 'client@shootflow.com'}</p>
                     </div>
 
-                    <button
-                      onClick={() => {
-                        handleTabClick('profile');
-                        setIsProfileDropdownOpen(false);
-                      }}
-                      className="w-full px-4 py-2 text-xs font-medium text-left flex items-center gap-2 hover:bg-slate-50 transition-colors"
-                    >
-                      <User className="w-4 h-4 text-slate-400" />
-                      My Profile
-                    </button>
+                    <div className="pt-1 space-y-0.5">
+                      <button
+                        onClick={() => {
+                          handleTabClick('profile');
+                          setIsProfileDropdownOpen(false);
+                        }}
+                        className="w-full px-3 py-2 text-xs font-medium text-left flex items-center gap-2 rounded-xl dropdown-item-inactive transition-colors"
+                      >
+                        <User className="w-4 h-4 opacity-70" />
+                        My Profile
+                      </button>
 
-                    <div className="my-1 border-t border-slate-100" />
+                      <button
+                        onClick={() => {
+                          handleTabClick('contact');
+                          setIsProfileDropdownOpen(false);
+                        }}
+                        className="w-full px-3 py-2 text-xs font-medium text-left flex items-center gap-2 rounded-xl dropdown-item-inactive transition-colors"
+                      >
+                        <LifeBuoy className="w-4 h-4 opacity-70" />
+                        Contact Us
+                      </button>
 
-                    <button
-                      onClick={() => {
-                        setIsProfileDropdownOpen(false);
-                        logout();
-                      }}
-                      className="w-full px-4 py-2 text-xs font-semibold text-rose-600 text-left flex items-center gap-2 hover:bg-rose-50 transition-colors"
-                    >
-                      <LogOut className="w-4 h-4 text-rose-500" />
-                      Switch Role / Sign Out
-                    </button>
+                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+                      <button
+                        onClick={() => {
+                          setIsProfileDropdownOpen(false);
+                          logout();
+                        }}
+                        className="w-full px-3 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 text-left flex items-center gap-2 rounded-xl transition-colors"
+                      >
+                        <LogOut className="w-4 h-4 text-rose-500" />
+                        Sign Out
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

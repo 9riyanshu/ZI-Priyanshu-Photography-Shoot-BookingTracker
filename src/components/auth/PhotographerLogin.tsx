@@ -5,6 +5,7 @@ import { Mail, Lock, Eye, EyeOff, User, ArrowRight, ArrowLeft, CheckCircle2 } fr
 import { ForgotPasswordScreen } from './ForgotPasswordScreen';
 import { VerifyEmailScreen } from './VerifyEmailScreen';
 import { SocialAuthModal } from './SocialAuthModal';
+import { VerifyTwoFactorScreen } from './VerifyTwoFactorScreen';
 import { isExistingEmail, registerEmail, getUserRoleByEmail } from './authUtils';
 import photographerBg from '../../assets/images/auth_photographer_bg_1786431665807.jpg';
 import { ThemeToggle } from '../ThemeToggle';
@@ -18,10 +19,11 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
   onBackToRoleSelect,
   onSwitchToClientLogin
 }) => {
-  const { loginAs } = useApp();
+  const { loginAs, twoFactorEnabled } = useApp();
   const [isRegistering, setIsRegistering] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [showVerifyEmail, setShowVerifyEmail] = useState(false);
+  const [showTwoFactor, setShowTwoFactor] = useState(false);
   const [socialProvider, setSocialProvider] = useState<'google' | 'apple' | null>(null);
 
   // Form states
@@ -53,9 +55,13 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
       return;
     }
 
-    const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Photographer Admin';
-    registerEmail(email, 'PHOTOGRAPHER');
-    loginAs('PHOTOGRAPHER', email, displayName);
+    if (twoFactorEnabled) {
+      setShowTwoFactor(true);
+    } else {
+      const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Photographer Admin';
+      registerEmail(email, 'PHOTOGRAPHER');
+      loginAs('PHOTOGRAPHER', email, displayName);
+    }
   };
 
   const handleGoogleAuth = () => {
@@ -106,6 +112,22 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
     registerEmail(email, 'PHOTOGRAPHER');
     loginAs('PHOTOGRAPHER', email, name);
   };
+
+  if (showTwoFactor) {
+    return (
+      <VerifyTwoFactorScreen
+        email={email}
+        onConfirmVerification={() => {
+          const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Photographer Admin';
+          registerEmail(email, 'PHOTOGRAPHER');
+          loginAs('PHOTOGRAPHER', email, displayName);
+        }}
+        onBackToLogin={() => {
+          setShowTwoFactor(false);
+        }}
+      />
+    );
+  }
 
   if (showVerifyEmail) {
     return (

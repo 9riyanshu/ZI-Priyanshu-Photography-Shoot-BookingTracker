@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export const BookShootPage: React.FC = () => {
-  const { createBooking, setClientTab, userName, userEmail } = useApp();
+  const { createBooking, setClientTab, userName, userEmail, formatCurrency } = useApp();
   const [step, setStep] = useState(1);
 
   // Form State
@@ -249,9 +249,9 @@ export const BookShootPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
-              { type: 'Basic', price: 'SGD $850', features: ['3 Hours Coverage', '30 Retouched Photos', 'Online Gallery'] },
-              { type: 'Standard', price: 'SGD $1,800', features: ['6 Hours Coverage', '80 Retouched Photos', 'Online Gallery + Print Layout'] },
-              { type: 'Premium', price: 'SGD $3,800', features: ['Full Day Coverage', '150+ Retouched Photos', '4K Teaser Video Reel', 'Hardbound Album'] }
+              { type: 'Basic', price: formatCurrency(850), features: ['3 Hours Coverage', '30 Retouched Photos', 'Online Gallery'] },
+              { type: 'Standard', price: formatCurrency(1800), features: ['6 Hours Coverage', '80 Retouched Photos', 'Online Gallery + Print Layout'] },
+              { type: 'Premium', price: formatCurrency(3800), features: ['Full Day Coverage', '150+ Retouched Photos', '4K Teaser Video Reel', 'Hardbound Album'] }
             ].map(pkg => (
               <div
                 key={pkg.type}
@@ -314,7 +314,7 @@ export const BookShootPage: React.FC = () => {
             </div>
             <div className="flex justify-between border-b border-slate-200/60 pb-2">
               <span className="text-slate-500 font-semibold">Selected Package:</span>
-              <span className="font-extrabold text-[#118C76]">{packageType} Package (SGD ${getPackagePrice()})</span>
+              <span className="font-extrabold text-[#118C76]">{packageType} Package ({formatCurrency(getPackagePrice())})</span>
             </div>
             <div>
               <span className="text-slate-500 font-semibold block mb-1">Notes:</span>

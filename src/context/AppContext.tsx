@@ -26,6 +26,7 @@ interface AppContextType {
   userName: string;
   photographerTab: PhotographerTab;
   clientTab: ClientTab;
+  deliverablesFilter: DeliverableStatus | 'All' | 'Overdue';
   bookings: Booking[];
   deliverables: Deliverable[];
   clients: ClientProfile[];
@@ -35,13 +36,15 @@ interface AppContextType {
   // Navigation actions
   setRole: (role: Role) => void;
   setUserEmail: (email: string) => void;
+  setUserName: (name: string) => void;
   setPhotographerTab: (tab: PhotographerTab) => void;
   setClientTab: (tab: ClientTab) => void;
+  setDeliverablesFilter: (filter: DeliverableStatus | 'All' | 'Overdue') => void;
   loginAs: (role: Role, email: string, name?: string) => void;
   logout: () => void;
 
   // Booking actions
-  createBooking: (booking: Omit<Booking, 'id' | 'createdAt' | 'status' | 'pipelineStage'>) => Booking;
+  createBooking: (booking: Omit<Booking, 'id' | 'createdAt' | 'status' | 'pipelineStage'> & { status?: BookingStatus; pipelineStage?: PipelineStage }) => Booking;
   confirmBooking: (bookingId: string) => void;
   declineBooking: (bookingId: string) => void;
   updateBookingWorkflow: (bookingId: string, status: BookingStatus, pipelineStage: PipelineStage) => void;
@@ -59,9 +62,18 @@ interface AppContextType {
   // Notifications
   addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => void;
   markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
   
   // Settings
   updateSettings: (newSettings: Partial<PhotographerSettings>) => void;
+  formatCurrency: (amount: number, options?: { excludeCode?: boolean }) => string;
+
+  photographerAvatar?: string;
+  setPhotographerAvatar: (avatar: string) => void;
+  clientAvatar?: string;
+  setClientAvatar: (avatar: string) => void;
+  twoFactorEnabled: boolean;
+  setTwoFactorEnabled: (enabled: boolean) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -72,12 +84,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [userName, setUserName] = useState<string>('');
   const [photographerTab, setPhotographerTab] = useState<PhotographerTab>('dashboard');
   const [clientTab, setClientTab] = useState<ClientTab>('dashboard');
+  const [deliverablesFilter, setDeliverablesFilter] = useState<DeliverableStatus | 'All' | 'Overdue'>('All');
 
   const [bookings, setBookings] = useState<Booking[]>(INITIAL_BOOKINGS);
   const [deliverables, setDeliverables] = useState<Deliverable[]>(INITIAL_DELIVERABLES);
   const [clients, setClients] = useState<ClientProfile[]>(INITIAL_CLIENTS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [settings, setSettings] = useState<PhotographerSettings>(INITIAL_SETTINGS);
+
+  const [photographerAvatar, setPhotographerAvatar] = useState<string>('');
+  const [clientAvatar, setClientAvatar] = useState<string>('');
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean>(false);
 
   const loginAs = (newRole: Role, email: string, name?: string) => {
     setRole(newRole);
@@ -113,25 +130,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotifications(prev => [newNotif, ...prev]);
   };
 
-  const createBooking = (bookingData: Omit<Booking, 'id' | 'createdAt' | 'status' | 'pipelineStage'>) => {
+  const createBooking = (bookingData: Omit<Booking, 'id' | 'createdAt' | 'status' | 'pipelineStage'> & { status?: BookingStatus; pipelineStage?: PipelineStage }) => {
     const newId = 'bk-' + (bookings.length + 1) + '-' + Date.now().toString().slice(-4);
+    const resolvedStatus = bookingData.status || (role === 'PHOTOGRAPHER' ? 'Confirmed' : 'Pending');
+    const resolvedPipeline = bookingData.pipelineStage || 'Booked';
+    
     const newBooking: Booking = {
       ...bookingData,
       id: newId,
-      status: 'Pending',
-      pipelineStage: 'Booked',
+      status: resolvedStatus,
+      pipelineStage: resolvedPipeline,
       createdAt: new Date().toISOString().split('T')[0]
     };
 
     setBookings(prev => [newBooking, ...prev]);
 
-    // Notify Photographer
-    addNotification({
-      recipientRole: 'PHOTOGRAPHER',
-      title: 'New Booking Request',
-      message: `${bookingData.clientName} requested a ${bookingData.shootType} shoot on ${bookingData.date}.`,
-      type: 'booking'
-    });
+    if (resolvedStatus === 'Confirmed') {
+      // Notify Client
+      addNotification({
+        recipientRole: 'CLIENT',
+        recipientEmail: bookingData.clientEmail,
+        title: 'Booking Confirmed!',
+        message: `A new ${bookingData.shootType} shoot on ${bookingData.date} has been created and confirmed by the photographer.`,
+        type: 'booking'
+      });
+    } else {
+      // Notify Photographer
+      addNotification({
+        recipientRole: 'PHOTOGRAPHER',
+        title: 'New Booking Request',
+        message: `${bookingData.clientName} requested a ${bookingData.shootType} shoot on ${bookingData.date}.`,
+        type: 'booking'
+      });
+    }
 
     return newBooking;
   };
@@ -347,8 +378,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  const markAllNotificationsRead = () => {
+    setNotifications(prev =>
+      prev.map(n => {
+        if (n.recipientRole !== role) return n;
+        if (role === 'CLIENT' && n.recipientEmail && n.recipientEmail !== userEmail) return n;
+        return { ...n, read: true };
+      })
+    );
+  };
+
   const updateSettings = (newSettings: Partial<PhotographerSettings>) => {
     setSettings(prev => ({ ...prev, ...newSettings }));
+  };
+
+  const formatCurrency = (amount: number, options?: { excludeCode?: boolean }) => {
+    const currencyStr = settings.currency || "SGD ($)";
+    const match = currencyStr.match(/^([A-Z]{3})\s*\(([^)]+)\)$/);
+    const code = match ? match[1] : 'SGD';
+    const symbol = match ? match[2] : '$';
+    
+    // Exchange rates relative to 1 SGD in real world
+    const rates: Record<string, number> = {
+      SGD: 1.0,
+      USD: 0.74,
+      EUR: 0.69,
+      GBP: 0.58,
+      JPY: 110.0,
+      AUD: 1.13,
+      CAD: 1.01,
+      CHF: 0.65,
+      CNY: 5.34,
+      SEK: 7.82,
+      NZD: 1.23,
+      MXN: 13.5,
+      HKD: 5.78,
+      NOK: 7.95,
+      KRW: 1000.0,
+      TRY: 24.5,
+      INR: 62.1,
+      RUB: 68.0,
+      BRL: 3.7,
+      ZAR: 13.9,
+      AED: 2.72,
+    };
+
+    const rate = rates[code] ?? 1.0;
+    const convertedAmount = Math.round(amount * rate);
+    
+    const formattedVal = new Intl.NumberFormat('en-US').format(convertedAmount);
+    if (options?.excludeCode) {
+      return `${symbol}${formattedVal}`;
+    }
+    return `${code} ${symbol}${formattedVal}`;
   };
 
   return (
@@ -359,6 +441,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userName,
         photographerTab,
         clientTab,
+        deliverablesFilter,
         bookings,
         deliverables,
         clients,
@@ -367,8 +450,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         setRole,
         setUserEmail,
+        setUserName,
         setPhotographerTab,
         setClientTab,
+        setDeliverablesFilter,
         loginAs,
         logout,
 
@@ -387,8 +472,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         addNotification,
         markNotificationRead,
+        markAllNotificationsRead,
 
-        updateSettings
+        updateSettings,
+        formatCurrency,
+
+        photographerAvatar,
+        setPhotographerAvatar,
+        clientAvatar,
+        setClientAvatar,
+        twoFactorEnabled,
+        setTwoFactorEnabled
       }}
     >
       {children}

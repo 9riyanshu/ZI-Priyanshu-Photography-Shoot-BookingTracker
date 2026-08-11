@@ -14,22 +14,40 @@ import {
 } from 'lucide-react';
 
 export const DeliverablesPage: React.FC = () => {
-  const { deliverables, createDeliverable, updateDeliverableStatus, bookings } = useApp();
-  const [filter, setFilter] = useState<DeliverableStatus | 'All'>('All');
+  const { deliverables, createDeliverable, updateDeliverableStatus, bookings, deliverablesFilter: filter, setDeliverablesFilter: setFilter } = useApp();
   const [search, setSearch] = useState('');
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
 
   // New deliverable form state
   const [name, setName] = useState('');
-  const [clientName, setClientName] = useState('Sarah Tan');
-  const [clientEmail, setClientEmail] = useState('client@shootflow.com');
-  const [shootDate, setShootDate] = useState('2026-08-15');
-  const [dueDate, setDueDate] = useState('2026-08-28');
-  const [description, setDescription] = useState('High resolution photo gallery for client review.');
+  const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [shootDate, setShootDate] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [description, setDescription] = useState('');
   const [status, setStatus] = useState<DeliverableStatus>('Ready for Review');
+  const [selectedBookingId, setSelectedBookingId] = useState('');
+
+  const openNewModal = () => {
+    setName('');
+    setClientName('');
+    setClientEmail('');
+    setShootDate('');
+    setDueDate('');
+    setDescription('');
+    setStatus('Ready for Review');
+    setSelectedBookingId('');
+    setIsNewModalOpen(true);
+  };
 
   const filtered = deliverables.filter(d => {
-    if (filter !== 'All' && d.status !== filter) return false;
+    const isOverdue = d.status !== 'Approved' && d.status !== 'Delivered' && d.dueDate < '2026-08-11';
+    if (filter === 'Overdue') {
+      if (!isOverdue) return false;
+    } else if (filter !== 'All' && d.status !== filter) {
+      return false;
+    }
+
     if (search) {
       const q = search.toLowerCase();
       return (
@@ -43,12 +61,12 @@ export const DeliverablesPage: React.FC = () => {
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     createDeliverable({
-      bookingId: 'bk-1',
+      bookingId: selectedBookingId || 'bk-custom',
       name: name || 'New Photo Gallery',
       clientName,
       clientEmail,
-      shootDate,
-      dueDate,
+      shootDate: shootDate || '2026-08-15',
+      dueDate: dueDate || '2026-08-28',
       status,
       description,
       previewCount: 120
@@ -67,7 +85,7 @@ export const DeliverablesPage: React.FC = () => {
         </div>
 
         <button
-          onClick={() => setIsNewModalOpen(true)}
+          onClick={openNewModal}
           className="px-4 py-2.5 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] shadow-sm transition-all flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
@@ -79,19 +97,32 @@ export const DeliverablesPage: React.FC = () => {
       <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['All', 'In Progress', 'Ready for Review', 'Changes Requested', 'Approved', 'Delivered'] as const).map(st => (
-            <button
-              key={st}
-              onClick={() => setFilter(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                filter === st
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
+          {(['All', 'Overdue', 'In Progress', 'Ready for Review', 'Changes Requested', 'Approved', 'Delivered'] as const).map(st => {
+            const isOverdueTab = st === 'Overdue';
+            const overdueCount = deliverables.filter(d => d.status !== 'Approved' && d.status !== 'Delivered' && d.dueDate < '2026-08-11').length;
+            return (
+              <button
+                key={st}
+                onClick={() => setFilter(st)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  filter === st
+                    ? isOverdueTab
+                      ? 'bg-rose-600 text-white shadow-2xs'
+                      : 'bg-slate-900 text-white shadow-2xs'
+                    : isOverdueTab
+                    ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                {st}
+                {isOverdueTab && overdueCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-extrabold">
+                    {overdueCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div className="relative w-full md:w-72">
@@ -121,30 +152,41 @@ export const DeliverablesPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
-              {filtered.map(d => (
-                <tr key={d.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-4 px-6">
-                    <div className="font-extrabold text-slate-900 text-sm">{d.name}</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">{d.description}</div>
-                  </td>
-                  <td className="py-4 px-6">
-                    <div className="font-bold text-slate-900">{d.clientName}</div>
-                    <div className="text-[10px] text-slate-400">{d.clientEmail}</div>
-                  </td>
-                  <td className="py-4 px-6 font-semibold text-slate-600">
-                    {d.dueDate}
-                  </td>
-                  <td className="py-4 px-6">
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
-                      d.status === 'Ready for Review' ? 'bg-amber-100 text-amber-800' :
-                      d.status === 'Approved' ? 'bg-emerald-100 text-[#118C76]' :
-                      d.status === 'Delivered' ? 'bg-indigo-100 text-indigo-800' :
-                      d.status === 'Changes Requested' ? 'bg-rose-100 text-rose-800' :
-                      'bg-slate-100 text-slate-700'
-                    }`}>
-                      {d.status}
-                    </span>
-                  </td>
+              {filtered.map(d => {
+                const isOverdue = d.status !== 'Approved' && d.status !== 'Delivered' && d.dueDate < '2026-08-11';
+                return (
+                  <tr key={d.id} className={`hover:bg-slate-50/70 transition-colors ${isOverdue ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''}`}>
+                    <td className="py-4 px-6">
+                      <div className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                        {d.name}
+                        {isOverdue && (
+                          <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-extrabold uppercase border border-rose-200 flex items-center gap-1">
+                            <AlertCircle className="w-3 h-3 text-rose-600" /> Overdue
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">{d.description}</div>
+                    </td>
+                    <td className="py-4 px-6">
+                      <div className="font-bold text-slate-900">{d.clientName}</div>
+                      <div className="text-[10px] text-slate-400">{d.clientEmail}</div>
+                    </td>
+                    <td className="py-4 px-6 font-semibold text-slate-600">
+                      <span className={isOverdue ? 'text-rose-600 font-extrabold' : ''}>
+                        {d.dueDate}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6">
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                        d.status === 'Ready for Review' ? 'bg-amber-100 text-amber-800' :
+                        d.status === 'Approved' ? 'bg-emerald-100 text-[#118C76]' :
+                        d.status === 'Delivered' ? 'bg-indigo-100 text-indigo-800' :
+                        d.status === 'Changes Requested' ? 'bg-rose-100 text-rose-800' :
+                        'bg-slate-100 text-slate-700'
+                      }`}>
+                        {d.status}
+                      </span>
+                    </td>
                   <td className="py-4 px-6 text-right space-x-2">
                     {d.status === 'In Progress' && (
                       <button
@@ -178,8 +220,9 @@ export const DeliverablesPage: React.FC = () => {
                     )}
                   </td>
                 </tr>
-              ))}
-            </tbody>
+              );
+            })}
+          </tbody>
           </table>
         </div>
       </div>
@@ -195,13 +238,54 @@ export const DeliverablesPage: React.FC = () => {
 
             <form onSubmit={handleCreate} className="space-y-3 text-xs">
               <div>
+                <label className="block font-bold text-slate-700 mb-1">Select Client Booking</label>
+                <select
+                  value={selectedBookingId}
+                  onChange={(e) => {
+                    const bId = e.target.value;
+                    setSelectedBookingId(bId);
+                    if (bId) {
+                      const selectedB = bookings.find(b => b.id === bId);
+                      if (selectedB) {
+                        setClientName(selectedB.clientName);
+                        setClientEmail(selectedB.clientEmail);
+                        setShootDate(selectedB.date);
+                        
+                        // Automatically set a default due date 14 days after shootDate
+                        const d = new Date(selectedB.date);
+                        d.setDate(d.getDate() + 14);
+                        const m = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        setDueDate(`${d.getFullYear()}-${m}-${day}`);
+                        setName(`${selectedB.shootType} Highlight Reel`);
+                      }
+                    } else {
+                      setClientName('');
+                      setClientEmail('');
+                      setShootDate('');
+                      setDueDate('');
+                      setName('');
+                    }
+                  }}
+                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
+                >
+                  <option value="">-- Enter manually or select booking below --</option>
+                  {bookings.map(b => (
+                    <option key={b.id} value={b.id}>
+                      {b.clientName} ({b.shootType} Shoot, {b.date}) - {b.clientEmail}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label className="block font-bold text-slate-700 mb-1">Deliverable Title</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Wedding Ceremony Highlight Reel"
-                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                   required
                 />
               </div>
@@ -213,7 +297,8 @@ export const DeliverablesPage: React.FC = () => {
                     type="text"
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                    placeholder="Client's Full Name"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                     required
                   />
                 </div>
@@ -224,7 +309,8 @@ export const DeliverablesPage: React.FC = () => {
                     type="email"
                     value={clientEmail}
                     onChange={(e) => setClientEmail(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                    placeholder="client@example.com"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                     required
                   />
                 </div>
@@ -237,7 +323,7 @@ export const DeliverablesPage: React.FC = () => {
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                     required
                   />
                 </div>
@@ -247,7 +333,7 @@ export const DeliverablesPage: React.FC = () => {
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as any)}
-                    className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                    className="w-full p-2.5 border border-slate-200 dark:border-slate-700 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                   >
                     <option value="In Progress">In Progress</option>
                     <option value="Ready for Review">Ready for Review</option>
@@ -260,8 +346,9 @@ export const DeliverablesPage: React.FC = () => {
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe what's included in this deliverable..."
                   rows={3}
-                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium"
+                  className="w-full p-2.5 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
                 />
               </div>
 
@@ -269,7 +356,7 @@ export const DeliverablesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsNewModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700"
+                  className="px-4 py-2 rounded-xl bg-slate-100 font-bold text-slate-700 hover:bg-slate-200"
                 >
                   Cancel
                 </button>

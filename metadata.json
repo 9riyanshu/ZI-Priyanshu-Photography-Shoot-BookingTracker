@@ -1,0 +1,6 @@
+{
+  "name": "Zimozi ShootFlow",
+  "description": "From booking to delivery, all in one flow. Professional photography workflow management platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

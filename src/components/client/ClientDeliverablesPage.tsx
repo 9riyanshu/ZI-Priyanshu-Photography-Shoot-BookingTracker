@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Deliverable } from '../../types';
+import { Deliverable, DeliverableFile } from '../../types';
+import JSZip from 'jszip';
 import {
   PackageCheck,
   CheckCircle2,
@@ -17,7 +18,9 @@ import {
   Video,
   FileText,
   ExternalLink,
-  FileCheck2
+  FileCheck2,
+  Archive,
+  Loader2
 } from 'lucide-react';
 
 export const ClientDeliverablesPage: React.FC = () => {
@@ -30,6 +33,8 @@ export const ClientDeliverablesPage: React.FC = () => {
   const [hoverRating, setHoverRating] = useState(0);
   const [changeNotes, setChangeNotes] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [isZipping, setIsZipping] = useState(false);
+  const [zipProgress, setZipProgress] = useState('');
 
   // Reset selected file index when deliverable selection changes
   useEffect(() => {
@@ -66,6 +71,76 @@ export const ClientDeliverablesPage: React.FC = () => {
       setSelectedDeliverable(null);
       setRating(0);
       setFeedback('');
+    }
+  };
+
+  const handleDownloadAll = async (filesToDownload: DeliverableFile[], packageTitle: string) => {
+    if (!filesToDownload || filesToDownload.length === 0) return;
+    setIsZipping(true);
+    setZipProgress('Initializing ZIP package...');
+
+    try {
+      const zip = new JSZip();
+      const cleanTitle = packageTitle.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      for (let i = 0; i < filesToDownload.length; i++) {
+        const file = filesToDownload[i];
+        setZipProgress(`Adding file ${i + 1} of ${filesToDownload.length}: ${file.name}`);
+
+        if (file.url && (file.url.startsWith('blob:') || file.url.startsWith('data:'))) {
+          try {
+            const res = await fetch(file.url);
+            const blob = await res.blob();
+            zip.file(file.name, blob);
+          } catch {
+            zip.file(file.name, `Deliverable Asset: ${file.name}`);
+          }
+        } else if (file.url && file.url !== '#') {
+          try {
+            const res = await fetch(file.url, { mode: 'cors' });
+            if (res.ok) {
+              const blob = await res.blob();
+              zip.file(file.name, blob);
+            } else {
+              zip.file(file.name, `Asset URL: ${file.url}`);
+            }
+          } catch {
+            zip.file(file.name, `File: ${file.name}\nSource URL: ${file.url}`);
+          }
+        } else {
+          zip.file(file.name, `ShootFlow Deliverable Asset: ${file.name}`);
+        }
+      }
+
+      setZipProgress('Generating ZIP archive...');
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const downloadUrl = URL.createObjectURL(zipBlob);
+
+      const anchor = document.createElement('a');
+      anchor.href = downloadUrl;
+      anchor.download = `${cleanTitle}_All_Files.zip`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(downloadUrl);
+
+      setZipProgress('');
+    } catch (err) {
+      console.error('ZIP packaging failed:', err);
+      // Fallback: trigger direct downloads for each file
+      for (const f of filesToDownload) {
+        if (f.url && f.url !== '#') {
+          const link = document.createElement('a');
+          link.href = f.url;
+          link.download = f.name;
+          link.target = '_blank';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+      }
+    } finally {
+      setIsZipping(false);
     }
   };
 
@@ -126,9 +201,21 @@ export const ClientDeliverablesPage: React.FC = () => {
             )}
 
             {del.finalFiles && del.finalFiles.length > 0 && (
-              <div className="flex items-center gap-2 bg-indigo-50/50 p-2 rounded-xl border border-indigo-100/50 text-[10px]" id={`card-fin-${del.id}`}>
-                <span className="text-[8px] font-extrabold uppercase text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-md">Final Downloads</span>
-                <span className="text-indigo-800 font-bold">{del.finalFiles.length} completed high-res assets ready</span>
+              <div className="flex items-center justify-between bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-100/50 text-[10px]" id={`card-fin-${del.id}`}>
+                <div className="flex items-center gap-2">
+                  <span className="text-[8px] font-extrabold uppercase text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-md">Final Downloads</span>
+                  <span className="text-indigo-800 font-bold">{del.finalFiles.length} completed high-res assets ready</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDownloadAll(del.finalFiles || [], del.name);
+                  }}
+                  className="text-indigo-700 font-bold hover:underline flex items-center gap-1 bg-white px-2.5 py-1 rounded-md border border-indigo-100 shadow-2xs text-[10px]"
+                >
+                  <Archive className="w-3 h-3 text-indigo-600" /> Download All
+                </button>
               </div>
             )}
 
@@ -218,22 +305,51 @@ export const ClientDeliverablesPage: React.FC = () => {
 
               return (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                       {isFinal ? '📦 Final Delivery Files' : '🎥 Review Drafts Preview'} ({displayFiles.length} item{displayFiles.length === 1 ? '' : 's'} total)
                     </span>
-                    {activeFile && activeFile.url && activeFile.url !== '#' && (
-                      <a
-                        href={activeFile.url}
-                        download={activeFile.name}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-bold text-[#16B296] hover:text-[#118C76] flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100"
+                    
+                    <div className="flex items-center gap-2">
+                      {activeFile && activeFile.url && activeFile.url !== '#' && (
+                        <a
+                          href={activeFile.url}
+                          download={activeFile.name}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-bold text-[#16B296] hover:text-[#118C76] flex items-center gap-1 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-100/80 transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download Active File
+                        </a>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={isZipping}
+                        onClick={() => handleDownloadAll(displayFiles, selectedDeliverable.name)}
+                        className="text-xs font-extrabold text-white bg-[#16B296] hover:bg-[#118C76] disabled:opacity-60 flex items-center gap-1.5 px-3 py-1.5 rounded-lg shadow-2xs transition-all cursor-pointer"
                       >
-                        <Download className="w-3.5 h-3.5" /> Download Active File
-                      </a>
-                    )}
+                        {isZipping ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Packaging ZIP...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Archive className="w-3.5 h-3.5" />
+                            <span>Download All ({displayFiles.length})</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
+
+                  {zipProgress && (
+                    <div className="p-2.5 bg-emerald-50 border border-emerald-100 rounded-xl text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#16B296]" />
+                      <span>{zipProgress}</span>
+                    </div>
+                  )}
 
                   {/* Main Active Preview Window */}
                   {activeFile && (

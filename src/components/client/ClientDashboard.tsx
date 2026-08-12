@@ -115,9 +115,11 @@ export const ClientDashboard: React.FC = () => {
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">Pipeline Stage</span>
                 <div className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
                   <Package className="w-4 h-4 text-[#16B296]" />
-                  {upcomingBooking.pipelineStage}
+                  {upcomingBooking.status === 'Pending' ? 'Pending Confirmation' : upcomingBooking.pipelineStage === 'Approved' ? 'Client Approved' : upcomingBooking.pipelineStage === 'Delivered' ? 'Final Delivery' : upcomingBooking.pipelineStage}
                 </div>
-                <span className="text-slate-500 font-medium block">Photographer preparing</span>
+                <span className="text-slate-500 font-medium block">
+                  {upcomingBooking.status === 'Pending' ? 'Awaiting photographer' : 'Photographer preparing'}
+                </span>
               </div>
             </div>
 

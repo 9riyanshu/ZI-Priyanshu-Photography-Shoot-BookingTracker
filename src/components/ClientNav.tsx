@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { ClientTab } from '../types';
 import { Logo } from './Logo';
@@ -26,6 +26,20 @@ export const ClientNav: React.FC = () => {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsProfileDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const unreadNotifs = notifications.filter(
     n => n.recipientRole === 'CLIENT' && (!n.recipientEmail || n.recipientEmail === userEmail) && !n.read
@@ -33,7 +47,6 @@ export const ClientNav: React.FC = () => {
 
   const navItems: { tab: ClientTab; label: string; icon: React.ReactNode }[] = [
     { tab: 'dashboard', label: 'Home', icon: <Home className="w-4 h-4" /> },
-    { tab: 'book-shoot', label: 'Book a Shoot', icon: <PlusCircle className="w-4 h-4" /> },
     { tab: 'my-bookings', label: 'My Bookings', icon: <CalendarCheck className="w-4 h-4" /> },
     { tab: 'my-deliverables', label: 'My Deliverables', icon: <FolderKanban className="w-4 h-4" /> },
     { tab: 'profile', label: 'Profile', icon: <User className="w-4 h-4" /> }
@@ -51,24 +64,23 @@ export const ClientNav: React.FC = () => {
           <div className="flex items-center justify-between min-h-[5.5rem] py-3">
             
             {/* Left: Brand Logo */}
-            <div className="flex items-center gap-8">
+            <div className="flex shrink-0 items-center gap-8">
               <button onClick={() => handleTabClick('dashboard')} className="focus:outline-none flex items-center">
                 <Logo />
               </button>
+            </div>
 
-              {/* Desktop Nav */}
-              <nav className="hidden md:flex items-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
+            {/* Desktop Nav - Centered in remaining space */}
+            <div className="hidden md:flex flex-1 justify-center min-w-0 px-2 lg:px-4">
+              <nav className="flex items-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
                 {navItems.map(item => {
                   const isActive = clientTab === item.tab;
-                  const isCTA = item.tab === 'book-shoot';
                   return (
                     <button
                       key={item.tab}
                       onClick={() => handleTabClick(item.tab)}
                       className={`px-3 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 border ${
-                        isCTA
-                          ? 'bg-[#16B296] text-white hover:bg-[#118C76] border-[#16B296] shadow-2xs ml-1 active:scale-95'
-                          : isActive
+                        isActive
                           ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
                           : 'border-transparent nav-item-inactive'
                       }`}
@@ -82,7 +94,7 @@ export const ClientNav: React.FC = () => {
             </div>
 
             {/* Right Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 justify-end items-center gap-2">
               
               {/* Dark/Light mode switch */}
               <ThemeToggle />
@@ -107,7 +119,7 @@ export const ClientNav: React.FC = () => {
               </button>
 
               {/* User profile dropdown */}
-              <div className="relative">
+              <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
                   className="flex items-center gap-2.5 p-1.5 pr-3 rounded-full hover:bg-slate-100 transition-colors border border-slate-200/80 bg-slate-50/50"
@@ -228,3 +240,4 @@ export const ClientNav: React.FC = () => {
     </>
   );
 };
+

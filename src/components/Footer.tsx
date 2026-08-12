@@ -27,12 +27,14 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-10 border-b border-[#12937c]/60">
           
           {/* Brand Info */}
-          <div className="md:col-span-12 lg:col-span-4 space-y-4">
-            <Logo variant="mono" size="lg" />
-            <p className="text-sm text-[#05251f]/85 max-w-sm leading-relaxed pt-2 font-medium">
+          <div className="md:col-span-12 lg:col-span-4 flex flex-col items-start">
+            <div className="-mt-2 lg:-mt-4">
+              <Logo variant="mono" size="lg" />
+            </div>
+            <p className="text-sm text-[#05251f]/85 max-w-sm leading-relaxed mt-2 font-medium">
               Professional photography workflow management platform for modern creators. From booking to delivery, all in one flow.
             </p>
-            <div className="pt-2 flex items-center gap-2">
+            <div className="mt-4 flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/25 text-[#031915] border border-white/30 shadow-2xs backdrop-blur-xs">
                 <span className="w-2 h-2 rounded-full bg-[#031915] animate-pulse"></span>
                 ShootFlow Engine v2.4 Active

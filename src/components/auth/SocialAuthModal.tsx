@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, User, Plus, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
-import { UserRole, getUserRoleByEmail, registerEmail, getRegisteredAccounts } from './authUtils';
+import { X, User, Plus, ArrowRight, ShieldCheck, AlertCircle, Trash2 } from 'lucide-react';
+import { UserRole, getUserRoleByEmail, registerEmail, getRegisteredAccounts, deleteAccountEmail } from './authUtils';
 
 interface SocialAuthModalProps {
   isOpen: boolean;
@@ -22,6 +22,7 @@ export const SocialAuthModal: React.FC<SocialAuthModalProps> = ({
   const [customEmail, setCustomEmail] = useState('');
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [error, setError] = useState('');
+  const [trigger, setTrigger] = useState(0);
 
   const isGoogle = provider === 'google';
   const providerName = isGoogle ? 'Google' : 'Apple';
@@ -30,6 +31,19 @@ export const SocialAuthModal: React.FC<SocialAuthModalProps> = ({
 
   // Get suggested emails for this provider or role
   const existingAccounts = getRegisteredAccounts();
+  
+  // Track removed accounts in localStorage
+  const getRemovedAccounts = (): string[] => {
+    try {
+      const removed = localStorage.getItem('shootflow_removed_accounts');
+      return removed ? JSON.parse(removed) : [];
+    } catch (e) {
+      return [];
+    }
+  };
+
+  const removedAccounts = getRemovedAccounts();
+
   const sampleAccounts = [
     {
       name: isGoogle ? 'Alex Morgan' : 'Alex M.',
@@ -41,7 +55,7 @@ export const SocialAuthModal: React.FC<SocialAuthModalProps> = ({
       email: isGoogle ? `sarah.photos@gmail.com` : `sarah.j@icloud.com`,
       avatar: 'SJ',
     },
-  ];
+  ].filter(acc => !removedAccounts.includes(acc.email.toLowerCase().trim()));
 
   // Merge registered accounts that fit or show top options
   const displayAccounts = [
@@ -65,6 +79,11 @@ export const SocialAuthModal: React.FC<SocialAuthModalProps> = ({
     }
 
     const registeredRole = getUserRoleByEmail(normalized);
+    if (!registeredRole) {
+      setError(`No account found with this email (${normalized}). Please create an account first.`);
+      return;
+    }
+
     if (registeredRole && registeredRole !== targetRole) {
       setError(
         `This ${providerName} account (${normalized}) is registered as a ${opposingRoleLabel}. Please switch to the ${opposingRoleLabel} portal to sign in.`
@@ -160,10 +179,13 @@ export const SocialAuthModal: React.FC<SocialAuthModalProps> = ({
 
               <div className="space-y-2">
                 {displayAccounts.map((acc, index) => (
-                  <button
+                  <div
                     key={index}
                     onClick={() => handleSelectAccount(acc.email, acc.name)}
-                    className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#16B296]/50 hover:bg-[#16B296]/5 transition-all text-left group"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSelectAccount(acc.email, acc.name); }}
+                    className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:border-[#16B296]/50 hover:bg-[#16B296]/5 transition-all text-left group cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200 group-hover:bg-[#16B296] group-hover:text-white transition-colors">
@@ -176,8 +198,32 @@ export const SocialAuthModal: React.FC<SocialAuthModalProps> = ({
                         <div className="text-[11px] text-slate-500 truncate">{acc.email}</div>
                       </div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#16B296] transition-colors shrink-0 ml-2" />
-                  </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          
+                          // Add to removed accounts
+                          try {
+                            const removed = JSON.parse(localStorage.getItem('shootflow_removed_accounts') || '[]');
+                            const normalizedEmail = acc.email.toLowerCase().trim();
+                            if (!removed.includes(normalizedEmail)) {
+                              removed.push(normalizedEmail);
+                              localStorage.setItem('shootflow_removed_accounts', JSON.stringify(removed));
+                            }
+                          } catch(e) {}
+
+                          deleteAccountEmail(acc.email);
+                          setTrigger(t => t + 1);
+                        }}
+                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors cursor-pointer"
+                        title="Remove from saved accounts"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#16B296] transition-colors shrink-0" />
+                    </div>
+                  </div>
                 ))}
               </div>
 

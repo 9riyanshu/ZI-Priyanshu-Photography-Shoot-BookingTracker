@@ -50,6 +50,11 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
     }
 
     const registeredRole = getUserRoleByEmail(email);
+    if (!registeredRole) {
+      setError('No account found with this email. Please create an account first.');
+      return;
+    }
+
     if (registeredRole === 'CLIENT') {
       setError('This email belongs to a User (Client) account. Please switch to the User tab to sign in.');
       return;
@@ -59,7 +64,6 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
       setShowTwoFactor(true);
     } else {
       const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Photographer Admin';
-      registerEmail(email, 'PHOTOGRAPHER');
       loginAs('PHOTOGRAPHER', email, displayName);
     }
   };
@@ -119,7 +123,6 @@ export const PhotographerLogin: React.FC<PhotographerLoginProps> = ({
         email={email}
         onConfirmVerification={() => {
           const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Photographer Admin';
-          registerEmail(email, 'PHOTOGRAPHER');
           loginAs('PHOTOGRAPHER', email, displayName);
         }}
         onBackToLogin={() => {

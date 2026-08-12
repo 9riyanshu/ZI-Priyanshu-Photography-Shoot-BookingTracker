@@ -72,16 +72,18 @@ export const PhotographerNav: React.FC = () => {
           <div className="flex items-center justify-between min-h-[5.5rem] py-3">
             
             {/* Left: Brand Logo */}
-            <div className="flex items-center gap-8">
+            <div className="flex shrink-0 items-center gap-8">
               <button 
                 onClick={() => handleTabClick('dashboard')} 
                 className="focus:outline-none text-left flex items-center group"
               >
                 <Logo />
               </button>
+            </div>
 
-              {/* Desktop Nav Items */}
-              <nav className="hidden lg:flex items-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
+            {/* Desktop Nav Items - Centered in remaining space */}
+            <div className="hidden lg:flex flex-1 justify-center min-w-0 px-2 lg:px-4">
+              <nav className="flex items-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
                 {primaryNavItems.map(item => {
                   const isActive = photographerTab === item.tab;
                   return (
@@ -146,7 +148,7 @@ export const PhotographerNav: React.FC = () => {
             </div>
 
             {/* Right Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 justify-end items-center gap-2">
               
               {/* Dark/Light mode switch */}
               <ThemeToggle />

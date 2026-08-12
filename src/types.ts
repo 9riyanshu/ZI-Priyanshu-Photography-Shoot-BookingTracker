@@ -52,6 +52,16 @@ export interface Booking {
   pipelineStage: PipelineStage;
   createdAt: string;
   amountSGD?: number;
+  photographerId?: string;
+  photographerName?: string;
+}
+
+export interface DeliverableFile {
+  name: string;
+  size: string;
+  type: 'image' | 'video' | 'zip' | 'other';
+  url: string;
+  rawBytes?: number;
 }
 
 export interface Deliverable {
@@ -67,6 +77,10 @@ export interface Deliverable {
   changeRequestNotes?: string;
   previewCount?: number;
   lastUpdated: string;
+  clientRating?: number;
+  clientFeedback?: string;
+  reviewFiles?: DeliverableFile[];
+  finalFiles?: DeliverableFile[];
 }
 
 export interface ClientProfile {
@@ -93,6 +107,19 @@ export interface AppNotification {
   type?: 'booking' | 'deliverable' | 'system';
 }
 
+export interface PhotographerAccount {
+  id: string;
+  name: string;
+  email: string;
+  studioName: string;
+  role: string;
+  avatarUrl?: string;
+  rating: number;
+  reviewCount: number;
+  bio?: string;
+  status: 'Active' | 'Inactive';
+}
+
 export interface PhotographerSettings {
   studioName: string;
   email: string;
@@ -105,10 +132,4 @@ export interface PhotographerSettings {
     deadlineAlerts: boolean;
     clientApproval: boolean;
   };
-  teamMembers: Array<{
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-  }>;
 }

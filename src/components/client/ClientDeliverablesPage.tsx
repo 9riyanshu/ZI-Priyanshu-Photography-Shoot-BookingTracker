@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Deliverable } from '../../types';
 import {
@@ -10,14 +10,31 @@ import {
   Send,
   Sparkles,
   ThumbsUp,
-  RotateCcw
+  RotateCcw,
+  Star,
+  Download,
+  Image,
+  Video,
+  FileText,
+  ExternalLink,
+  FileCheck2
 } from 'lucide-react';
 
 export const ClientDeliverablesPage: React.FC = () => {
-  const { deliverables, userEmail, userName, approveDeliverable, requestDeliverableChanges } = useApp();
+  const { deliverables, userEmail, userName, approveDeliverable, requestDeliverableChanges, ratePhotographer } = useApp();
   const [selectedDeliverable, setSelectedDeliverable] = useState<Deliverable | null>(null);
+  const [previewFileIndex, setPreviewFileIndex] = useState<number>(0);
   const [isChangeModalOpen, setIsChangeModalOpen] = useState(false);
+  const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
   const [changeNotes, setChangeNotes] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  // Reset selected file index when deliverable selection changes
+  useEffect(() => {
+    setPreviewFileIndex(0);
+  }, [selectedDeliverable]);
 
   const myDeliverables = deliverables.filter(d => d.clientEmail === userEmail || d.clientName === userName);
 
@@ -39,6 +56,16 @@ export const ClientDeliverablesPage: React.FC = () => {
       setIsChangeModalOpen(false);
       setSelectedDeliverable(null);
       setChangeNotes('');
+    }
+  };
+
+  const handleRatingSubmit = () => {
+    if (selectedDeliverable && rating > 0) {
+      ratePhotographer(selectedDeliverable.id, rating, feedback);
+      setIsRatingModalOpen(false);
+      setSelectedDeliverable(null);
+      setRating(0);
+      setFeedback('');
     }
   };
 
@@ -90,9 +117,23 @@ export const ClientDeliverablesPage: React.FC = () => {
               </div>
             )}
 
+            {/* Attached files preview (summary block on card) */}
+            {del.reviewFiles && del.reviewFiles.length > 0 && (
+              <div className="flex items-center gap-2 bg-amber-50/50 p-2 rounded-xl border border-amber-100/50 text-[10px]" id={`card-rev-${del.id}`}>
+                <span className="text-[8px] font-extrabold uppercase text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-md">Draft Preview</span>
+                <span className="text-amber-800 font-bold">{del.reviewFiles.length} file(s) attached ({del.reviewFiles[0].type === 'image' ? 'Images Selection' : 'Video Teaser'})</span>
+              </div>
+            )}
+
+            {del.finalFiles && del.finalFiles.length > 0 && (
+              <div className="flex items-center gap-2 bg-indigo-50/50 p-2 rounded-xl border border-indigo-100/50 text-[10px]" id={`card-fin-${del.id}`}>
+                <span className="text-[8px] font-extrabold uppercase text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded-md">Final Downloads</span>
+                <span className="text-indigo-800 font-bold">{del.finalFiles.length} completed high-res assets ready</span>
+              </div>
+            )}
+
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
               <span className="text-[11px] font-semibold text-slate-400">DueDate: {del.dueDate}</span>
-
               {del.status === 'Ready for Review' ? (
                 <button
                   onClick={() => setSelectedDeliverable(del)}
@@ -107,10 +148,30 @@ export const ClientDeliverablesPage: React.FC = () => {
                   Sign-off Complete!
                 </span>
               ) : del.status === 'Delivered' ? (
-                <span className="text-xs font-bold text-indigo-700 flex items-center gap-1">
-                  <PackageCheck className="w-4 h-4" />
-                  Final Asset Delivered
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-indigo-700 flex items-center gap-1">
+                    <PackageCheck className="w-4 h-4" />
+                    Final Asset Delivered
+                  </span>
+                  {!del.clientRating && (
+                    <button
+                      onClick={() => {
+                        setSelectedDeliverable(del);
+                        setIsRatingModalOpen(true);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 font-bold text-xs hover:bg-amber-100 flex items-center gap-1.5"
+                    >
+                      <Star className="w-3.5 h-3.5" />
+                      Rate Photographer
+                    </button>
+                  )}
+                  {del.clientRating && (
+                    <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                      <span className="text-xs font-bold text-slate-700">{del.clientRating}/5</span>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <button
                   onClick={() => setSelectedDeliverable(del)}
@@ -138,18 +199,127 @@ export const ClientDeliverablesPage: React.FC = () => {
               <button onClick={() => setSelectedDeliverable(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
             </div>
 
-            {/* Gallery Previews */}
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Preview Images (142 Photos Total)</span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {samplePhotoUrls.map((url, i) => (
-                  <div key={i} className="group relative rounded-2xl overflow-hidden aspect-square border border-slate-200">
-                    <img src={url} alt={`Preview ${i}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                    <div className="absolute inset-0 bg-slate-900/20 group-hover:bg-slate-900/0 transition-colors" />
+            {/* Interactive File Preview / Download Panel */}
+            {(() => {
+              const isFinal = selectedDeliverable.status === 'Delivered' || selectedDeliverable.status === 'Approved';
+              const files = isFinal 
+                ? (selectedDeliverable.finalFiles || []) 
+                : (selectedDeliverable.reviewFiles || []);
+
+              // Fallback to sample photo objects if no files are attached
+              const displayFiles = files.length > 0 ? files : samplePhotoUrls.map((url, i) => ({
+                name: `Preview_Photo_${i + 1}.jpg`,
+                size: '4.2 MB',
+                type: 'image' as const,
+                url
+              }));
+
+              const activeFile = displayFiles[previewFileIndex] || displayFiles[0];
+
+              return (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                      {isFinal ? '📦 Final Delivery Files' : '🎥 Review Drafts Preview'} ({displayFiles.length} item{displayFiles.length === 1 ? '' : 's'} total)
+                    </span>
+                    {activeFile && activeFile.url && activeFile.url !== '#' && (
+                      <a
+                        href={activeFile.url}
+                        download={activeFile.name}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs font-bold text-[#16B296] hover:text-[#118C76] flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100"
+                      >
+                        <Download className="w-3.5 h-3.5" /> Download Active File
+                      </a>
+                    )}
                   </div>
-                ))}
-              </div>
-            </div>
+
+                  {/* Main Active Preview Window */}
+                  {activeFile && (
+                    <div className="border border-slate-200 rounded-3xl overflow-hidden bg-slate-900 flex items-center justify-center relative aspect-video shadow-inner">
+                      {activeFile.type === 'video' ? (
+                        <video
+                          key={activeFile.url}
+                          src={activeFile.url}
+                          controls
+                          className="w-full h-full max-h-[380px] object-contain"
+                          poster="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=600"
+                        />
+                      ) : activeFile.type === 'image' ? (
+                        <img
+                          src={activeFile.url}
+                          alt={activeFile.name}
+                          className="max-h-[380px] w-full h-full object-contain"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center p-8 text-center text-white space-y-3">
+                          <div className="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center text-indigo-400">
+                            <FileText className="w-8 h-8" />
+                          </div>
+                          <div>
+                            <p className="font-extrabold text-sm">{activeFile.name}</p>
+                            <p className="text-xs text-slate-400 mt-1">{activeFile.size} • Final Asset Archive</p>
+                          </div>
+                          {activeFile.url && (
+                            <a
+                              href={activeFile.url}
+                              download={activeFile.name}
+                              className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-extrabold text-xs hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
+                            >
+                              <Download className="w-4 h-4" /> Download Asset Pack
+                            </a>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Top Overlay Indicator */}
+                      <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] text-white font-bold flex items-center gap-1.5 border border-white/10">
+                        {activeFile.type === 'video' ? <Video className="w-3.5 h-3.5 text-rose-500" /> : activeFile.type === 'image' ? <Image className="w-3.5 h-3.5 text-sky-400" /> : <FileText className="w-3.5 h-3.5 text-indigo-400" />}
+                        <span className="max-w-[180px] truncate">{activeFile.name}</span>
+                        <span className="text-[8px] opacity-60">({activeFile.size})</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Thumbnail Carousel Selector */}
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    {displayFiles.map((file, idx) => {
+                      const isActive = idx === previewFileIndex;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setPreviewFileIndex(idx)}
+                          className={`group flex flex-col p-2 rounded-2xl border-2 text-left transition-all relative ${
+                            isActive 
+                              ? 'border-[#16B296] bg-emerald-50/20 shadow-xs' 
+                              : 'border-slate-200/80 hover:border-slate-300 bg-white'
+                          }`}
+                        >
+                          <div className="w-full aspect-square rounded-xl bg-slate-100 overflow-hidden relative flex items-center justify-center border border-slate-100">
+                            {file.type === 'video' ? (
+                              <>
+                                <div className="absolute inset-0 bg-slate-900/10 flex items-center justify-center">
+                                  <Video className="w-6 h-6 text-rose-600 drop-shadow-xs" />
+                                </div>
+                                <div className="text-[8px] bg-rose-600 text-white font-extrabold px-1 py-0.5 rounded-sm absolute bottom-1 right-1 uppercase">Video</div>
+                              </>
+                            ) : file.type === 'image' ? (
+                              <img src={file.url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                            ) : (
+                              <FileText className="w-6 h-6 text-indigo-600" />
+                            )}
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-800 truncate mt-1.5 block w-full">{file.name}</span>
+                          <span className="text-[8px] text-slate-400 mt-0.5 font-medium block">{file.size}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-100 text-xs text-slate-700 space-y-1">
               <span className="font-bold text-[#118C76] block">Photographer Note</span>
@@ -214,6 +384,68 @@ export const ClientDeliverablesPage: React.FC = () => {
               >
                 <Send className="w-3.5 h-3.5" />
                 Submit Revision Request
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Photographer Rating Sub-modal */}
+      {isRatingModalOpen && selectedDeliverable && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center mx-auto mb-2">
+                <Star className="w-6 h-6 fill-amber-500" />
+              </div>
+              <h3 className="font-bold text-slate-900 text-lg">Rate Your Experience</h3>
+              <p className="text-xs text-slate-500">How was your experience with the photographer for {selectedDeliverable.name}?</p>
+            </div>
+
+            <div className="flex justify-center gap-2 py-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onMouseEnter={() => setHoverRating(star)}
+                  onMouseLeave={() => setHoverRating(0)}
+                  onClick={() => setRating(star)}
+                  className="p-1 transition-transform hover:scale-110"
+                >
+                  <Star 
+                    className={`w-8 h-8 transition-colors ${
+                      (hoverRating || rating) >= star 
+                        ? 'text-amber-500 fill-amber-500' 
+                        : 'text-slate-200 fill-slate-50'
+                    }`} 
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700">Your Feedback</label>
+              <textarea
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                placeholder="Describe your experience with the photographer (e.g. communication, promptness, professionalism, delivery speed)..."
+                className="w-full h-24 p-3 border border-slate-200 rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-[#16B296] focus:border-transparent resize-none bg-slate-50"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => {
+                setIsRatingModalOpen(false);
+                setRating(0);
+                setSelectedDeliverable(null);
+              }} className="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">
+                Cancel
+              </button>
+              <button
+                onClick={handleRatingSubmit}
+                disabled={rating === 0}
+                className="px-5 py-2 rounded-xl bg-[#16B296] text-white text-xs font-bold hover:bg-[#118C76] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Submit Rating
               </button>
             </div>
           </div>

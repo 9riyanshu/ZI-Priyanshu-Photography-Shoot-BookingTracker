@@ -10,11 +10,12 @@ import {
   ArrowLeft,
   Sparkles,
   Package,
-  Check
+  Check,
+  Star
 } from 'lucide-react';
 
 export const BookShootPage: React.FC = () => {
-  const { createBooking, setClientTab, userName, userEmail, formatCurrency } = useApp();
+  const { createBooking, setClientTab, userName, userEmail, formatCurrency, photographers } = useApp();
   const [step, setStep] = useState(1);
 
   // Form State
@@ -24,6 +25,8 @@ export const BookShootPage: React.FC = () => {
   const [endTime, setEndTime] = useState('08:00 PM');
   const [location, setLocation] = useState('Marina Bay Sands, Singapore');
   const [notes, setNotes] = useState('Looking for full-day coverage with pre-wedding portrait session and drone highlights.');
+  const [photographer, setPhotographer] = useState('Alex Morgan');
+  const [photographerId, setPhotographerId] = useState('ph-1');
   const [packageType, setPackageType] = useState<'Basic' | 'Standard' | 'Premium'>('Premium');
 
   const [createdBookingId, setCreatedBookingId] = useState<string | null>(null);
@@ -45,29 +48,38 @@ export const BookShootPage: React.FC = () => {
       location,
       packageType,
       notes,
-      amountSGD: getPackagePrice()
+      amountSGD: getPackagePrice(),
+      photographerName: photographer,
+      photographerId: photographerId
     });
 
     setCreatedBookingId(newB.id);
-    setStep(6); // Confirmation step!
+    setStep(7); // Confirmation step!
   };
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 pb-12">
       
       {/* Title & Progress Bar */}
-      {step < 6 && (
-        <div className="space-y-4 text-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-[#118C76] text-xs font-bold">
+      {step < 7 && (
+        <div className="space-y-4 text-center relative">
+          <button 
+            onClick={() => setClientTab('dashboard')} 
+            className="absolute left-0 top-0 sm:top-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs text-slate-700 transition-colors flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Cancel
+          </button>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-[#118C76] text-xs font-bold mt-10 sm:mt-0">
             <Sparkles className="w-3.5 h-3.5" />
             Shoot Booking Wizard
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900">Book a Photography Shoot</h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium">Complete the 5 quick steps below to submit your shoot request.</p>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium">Complete the 6 quick steps below to submit your shoot request.</p>
 
           {/* Stepper indicator */}
-          <div className="flex items-center justify-between max-w-md mx-auto pt-4 px-2">
-            {[1, 2, 3, 4, 5].map(s => (
+          <div className="flex items-center justify-between max-w-lg mx-auto pt-4 px-2">
+            {[1, 2, 3, 4, 5, 6].map(s => (
               <div key={s} className="flex items-center">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
                   step === s
@@ -78,8 +90,8 @@ export const BookShootPage: React.FC = () => {
                 }`}>
                   {step > s ? '✓' : s}
                 </div>
-                {s < 5 && (
-                  <div className={`w-8 sm:w-12 h-1 mx-1 rounded ${step > s ? 'bg-[#16B296]' : 'bg-slate-200'}`} />
+                {s < 6 && (
+                  <div className={`w-6 sm:w-10 h-1 mx-1 rounded ${step > s ? 'bg-[#16B296]' : 'bg-slate-200'}`} />
                 )}
               </div>
             ))}
@@ -232,6 +244,71 @@ export const BookShootPage: React.FC = () => {
               Back
             </button>
             <button onClick={() => setStep(4)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
+              Continue to Photographer
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 4: Choose Photographer */}
+      {step === 4 && (
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+          <div>
+            <h2 className="text-xl font-extrabold text-slate-900">Step 4: Select Photographer</h2>
+            <p className="text-xs text-slate-500 mt-1">Choose the photographer you'd like to work with.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {photographers.map(photog => (
+              <div
+                key={photog.id || photog.name}
+                onClick={() => {
+                  setPhotographer(photog.name);
+                  setPhotographerId(photog.id);
+                }}
+                className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-4 ${
+                  photographerId === photog.id || photographer === photog.name
+                    ? 'border-[#16B296] bg-emerald-50/50 shadow-xs'
+                    : 'border-slate-200 hover:border-slate-300 bg-white'
+                }`}
+              >
+                {photog.avatarUrl ? (
+                  <img src={photog.avatarUrl} alt={photog.name} className="w-12 h-12 rounded-full object-cover shadow-sm ring-1 ring-slate-200 shrink-0" />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                    <Camera className="w-5 h-5 text-slate-400" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-extrabold text-slate-900 text-sm truncate">{photog.name}</h3>
+                  </div>
+                  {photog.rating && (
+                    <div className="flex items-center gap-1 mt-1">
+                      <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+                      <span className="text-[10px] font-bold text-slate-700">{photog.rating}</span>
+                      <span className="text-[9px] text-slate-400">({photog.reviewCount} reviews)</span>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                    {photog.bio && photog.bio.trim() !== '' ? photog.bio : 'Experienced professional photographer specializing in commercial shoots, portraits, and editorial storytelling.'}
+                  </p>
+                </div>
+                {(photographerId === photog.id || photographer === photog.name) && (
+                  <div className="w-5 h-5 rounded-full bg-[#16B296] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                    <Check className="w-3 h-3" />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-4 flex items-center justify-between">
+            <button onClick={() => setStep(3)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+              Back
+            </button>
+            <button onClick={() => setStep(5)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
               Continue to Package Selection
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -239,11 +316,11 @@ export const BookShootPage: React.FC = () => {
         </div>
       )}
 
-      {/* Step 4: Choose Package */}
-      {step === 4 && (
+      {/* Step 5: Choose Package */}
+      {step === 5 && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900">Step 4: Select Photography Package</h2>
+            <h2 className="text-xl font-extrabold text-slate-900">Step 5: Select Photography Package</h2>
             <p className="text-xs text-slate-500 mt-1">Choose the service package that fits your needs.</p>
           </div>
 
@@ -280,10 +357,10 @@ export const BookShootPage: React.FC = () => {
           </div>
 
           <div className="pt-4 flex items-center justify-between">
-            <button onClick={() => setStep(3)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+            <button onClick={() => setStep(4)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
               Back
             </button>
-            <button onClick={() => setStep(5)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
+            <button onClick={() => setStep(6)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
               Review Booking Summary
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -291,15 +368,19 @@ export const BookShootPage: React.FC = () => {
         </div>
       )}
 
-      {/* Step 5: Review Booking Summary */}
-      {step === 5 && (
+      {/* Step 6: Review Booking Summary */}
+      {step === 6 && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900">Step 5: Review & Submit Booking</h2>
+            <h2 className="text-xl font-extrabold text-slate-900">Step 6: Review & Submit Booking</h2>
             <p className="text-xs text-slate-500 mt-1">Please verify all shoot details before sending request to photographer.</p>
           </div>
 
           <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200/80 space-y-3 text-xs">
+            <div className="flex justify-between border-b border-slate-200/60 pb-2">
+              <span className="text-slate-500 font-semibold">Photographer:</span>
+              <span className="font-extrabold text-slate-900">{photographer}</span>
+            </div>
             <div className="flex justify-between border-b border-slate-200/60 pb-2">
               <span className="text-slate-500 font-semibold">Shoot Type:</span>
               <span className="font-extrabold text-slate-900">{shootType} Photography</span>
@@ -323,7 +404,7 @@ export const BookShootPage: React.FC = () => {
           </div>
 
           <div className="pt-4 flex items-center justify-between">
-            <button onClick={() => setStep(4)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+            <button onClick={() => setStep(5)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
               Back
             </button>
             <button
@@ -337,8 +418,8 @@ export const BookShootPage: React.FC = () => {
         </div>
       )}
 
-      {/* Step 6: Confirmation Screen */}
-      {step === 6 && (
+      {/* Step 7: Confirmation Screen */}
+      {step === 7 && (
         <div className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/90 shadow-xl text-center space-y-6 max-w-lg mx-auto">
           <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#16B296] flex items-center justify-center mx-auto shadow-md">
             <CheckCircle2 className="w-8 h-8" />
@@ -347,7 +428,7 @@ export const BookShootPage: React.FC = () => {
           <div className="space-y-2">
             <h2 className="text-2xl font-extrabold text-slate-900">Booking Request Submitted!</h2>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Your request for <strong>{shootType} Photography</strong> on <strong>{date}</strong> has been sent to Alex Morgan. You will be notified as soon as the photographer confirms.
+              Your request for <strong>{shootType} Photography</strong> on <strong>{date}</strong> has been sent to <strong>{photographer}</strong>. You will be notified as soon as the photographer confirms.
             </p>
           </div>
 

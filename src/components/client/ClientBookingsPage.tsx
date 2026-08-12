@@ -95,7 +95,9 @@ export const ClientBookingsPage: React.FC = () => {
                 <Package className="w-4 h-4 text-[#16B296]" />
                 <div>
                   <span className="text-slate-400 block font-semibold text-[10px]">Workflow Stage</span>
-                  <span className="font-bold text-slate-900">{b.pipelineStage}</span>
+                  <span className="font-bold text-slate-900">
+                    {b.status === 'Pending' ? 'Pending Confirmation' : b.pipelineStage === 'Approved' ? 'Client Approved' : b.pipelineStage === 'Delivered' ? 'Final Delivery' : b.pipelineStage}
+                  </span>
                 </div>
               </div>
             </div>
@@ -110,10 +112,10 @@ export const ClientBookingsPage: React.FC = () => {
                 <div className={`p-2 rounded-xl ${b.status === 'Confirmed' ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
                   2. Confirmed
                 </div>
-                <div className={`p-2 rounded-xl ${b.pipelineStage === 'Editing' || b.pipelineStage === 'Ready for Review' || b.pipelineStage === 'Approved' || b.pipelineStage === 'Delivered' ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`p-2 rounded-xl ${b.status === 'Confirmed' && (b.pipelineStage === 'Editing' || b.pipelineStage === 'Ready for Review' || b.pipelineStage === 'Approved' || b.pipelineStage === 'Delivered') ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
                   3. In Editing
                 </div>
-                <div className={`p-2 rounded-xl ${b.pipelineStage === 'Delivered' ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`p-2 rounded-xl ${b.status === 'Confirmed' && b.pipelineStage === 'Delivered' ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
                   4. Delivered
                 </div>
               </div>

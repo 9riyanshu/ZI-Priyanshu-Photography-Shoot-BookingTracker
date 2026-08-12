@@ -13,25 +13,34 @@ const DEFAULT_ACCOUNTS: RegisteredAccount[] = [
 ];
 
 export const getRegisteredAccounts = (): RegisteredAccount[] => {
+  let removed: string[] = [];
+  try {
+    const r = localStorage.getItem('shootflow_removed_accounts');
+    if (r) removed = JSON.parse(r);
+  } catch (e) {}
+
   try {
     const saved = localStorage.getItem('shootflow_registered_accounts');
+    let accounts: RegisteredAccount[] = [...DEFAULT_ACCOUNTS];
+    
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed)) {
-        const map = new Map<string, UserRole>();
-        DEFAULT_ACCOUNTS.forEach((a) => map.set(a.email.toLowerCase().trim(), a.role));
-        parsed.forEach((a: any) => {
-          if (a && a.email && a.role) {
-            map.set(a.email.toLowerCase().trim(), a.role);
-          }
-        });
-        return Array.from(map.entries()).map(([email, role]) => ({ email, role }));
+        accounts = [...DEFAULT_ACCOUNTS, ...parsed];
       }
     }
+
+    const map = new Map<string, UserRole>();
+    accounts.forEach((a) => map.set(a.email.toLowerCase().trim(), a.role));
+    
+    const result = Array.from(map.entries()).map(([email, role]) => ({ email, role }));
+    
+    // Filter out removed
+    return result.filter(a => !removed.includes(a.email.toLowerCase().trim()));
   } catch (e) {
     // Ignore storage errors
   }
-  return DEFAULT_ACCOUNTS;
+  return DEFAULT_ACCOUNTS.filter(a => !removed.includes(a.email.toLowerCase().trim()));
 };
 
 export const getRegisteredEmails = (): string[] => {
@@ -71,3 +80,27 @@ export const registerEmail = (email: string, role: UserRole): void => {
     // Ignore storage errors
   }
 };
+
+export const deleteAccountEmail = (email: string): void => {
+  const normalized = email.toLowerCase().trim();
+  if (!normalized) return;
+
+  // Add to permanently removed accounts
+  try {
+    let removed: string[] = [];
+    const r = localStorage.getItem('shootflow_removed_accounts');
+    if (r) removed = JSON.parse(r);
+    if (!removed.includes(normalized)) {
+      removed.push(normalized);
+      localStorage.setItem('shootflow_removed_accounts', JSON.stringify(removed));
+    }
+  } catch (e) {}
+
+  const accounts = getRegisteredAccounts().filter(a => a.email.toLowerCase().trim() !== normalized);
+  try {
+    localStorage.setItem('shootflow_registered_accounts', JSON.stringify(accounts));
+  } catch (e) {
+    // Ignore storage errors
+  }
+};
+

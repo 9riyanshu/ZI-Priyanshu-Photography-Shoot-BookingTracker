@@ -1,0 +1,629 @@
+     1	import React, { useState } from 'react';
+     2	import { useApp } from '../../context/AppContext';
+     3	import {
+     4	  Camera,
+     5	  Calendar,
+     6	  Clock,
+     7	  MapPin,
+     8	  CheckCircle2,
+     9	  ArrowRight,
+    10	  ArrowLeft,
+    11	  Sparkles,
+    12	  Package,
+    13	  Check,
+    14	  Star
+    15	} from 'lucide-react';
+    16	
+    17	export const BookShootPage: React.FC = () => {
+    18	  const { createBooking, setClientTab, userName, userEmail, formatCurrency, photographers } = useApp();
+    19	  const [step, setStep] = useState(1);
+    20	
+    21	  // Form State
+    22	  const [shootType, setShootType] = useState<'Wedding' | 'Event' | 'Corporate' | 'Product' | 'Portrait' | 'Other'>('Wedding');
+    23	  const [date, setDate] = useState('2026-08-15');
+    24	  const [startTime, setStartTime] = useState('10:00 AM');
+    25	  const [endTime, setEndTime] = useState('08:00 PM');
+    26	  const [location, setLocation] = useState('Marina Bay Sands, Singapore');
+    27	  const [notes, setNotes] = useState('Looking for full-day coverage with pre-wedding portrait session and drone highlights.');
+    28	  const [photographer, setPhotographer] = useState('Alex Morgan');
+    29	  const [photographerId, setPhotographerId] = useState('ph-1');
+    30	  const [packageType, setPackageType] = useState<'Basic' | 'Standard' | 'Premium'>('Premium');
+    31	
+    32	  const [createdBookingId, setCreatedBookingId] = useState<string | null>(null);
+    33	
+    34	  const getPackagePrice = () => {
+    35	    if (packageType === 'Premium') return 3800;
+    36	    if (packageType === 'Standard') return 1800;
+    37	    return 850;
+    38	  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+    39	  const [paymentMethod, setPaymentMethod] = useState<'Card' | 'PayPal' | 'PayNow' | 'ApplePay' | 'UPI'>('Card');
+    40	  const [cardNumber, setCardNumber] = useState('');
+    41	  const [expiryDate, setExpiryDate] = useState('');
+    42	  const [cvc, setCvc] = useState('');
+    43	  const [paypalEmail, setPaypalEmail] = useState('');
+    44	  const [paynowId, setPaynowId] = useState('');
+    45	  const [upiId, setUpiId] = useState('');
+    46	  const [paymentError, setPaymentError] = useState('');
+    47	
+    48	  const handleFinalSubmit = () => {
+    49	    setStep(7); // Payment step!
+    50	  };
+    51	
+    52	  const handlePaymentMethodChange = (method: 'Card' | 'PayPal' | 'PayNow' | 'ApplePay' | 'UPI') => {
+    53	    setPaymentMethod(method);
+    54	    setPaymentError('');
+    55	  };
+    56	
+    57	  const handlePayment = () => {
+    58	    setPaymentError('');
+    59	    if (paymentMethod === 'Card') {
+    60	      if (!cardNumber.trim() || !expiryDate.trim() || !cvc.trim()) {
+    61	        setPaymentError('Please fill in all card details.');
+    62	        return;
+    63	      }
+    64	    } else if (paymentMethod === 'PayPal') {
+    65	      if (!paypalEmail.trim()) {
+    66	        setPaymentError('Please enter your PayPal email.');
+    67	        return;
+    68	      }
+    69	    } else if (paymentMethod === 'PayNow') {
+    70	      if (!paynowId.trim()) {
+    71	        setPaymentError('Please enter your PayNow ID / Mobile Number.');
+    72	        return;
+    73	      }
+    74	    } else if (paymentMethod === 'UPI') {
+    75	      if (!upiId.trim()) {
+    76	        setPaymentError('Please enter your UPI ID.');
+    77	        return;
+    78	      }
+    79	    }
+    80	
+    81	    setIsProcessingPayment(true);
+    82	    setTimeout(() => {
+    83	      const newB = createBooking({
+    84	        clientName: userName || 'Sarah Tan',
+    85	        clientEmail: userEmail || 'client@shootflow.com',
+    86	        shootType,
+    87	        date,
+    88	        startTime,
+    89	        endTime,
+    90	        location,
+    91	        packageType,
+    92	        notes,
+    93	        amountSGD: getPackagePrice(),
+    94	        photographerName: photographer,
+    95	        photographerId: photographerId
+    96	      });
+    97	      setCreatedBookingId(newB.id);
+    98	      setIsProcessingPayment(false);
+    99	      setStep(8); // Confirmation step!
+   100	    }, 1500);
+   101	  };
+   102	
+   103	  return (
+   104	    <div className="max-w-3xl mx-auto space-y-8 pb-12">
+   105	      
+   106	      {/* Title & Progress Bar */}
+   107	      {step < 8 && (
+   108	        <div className="space-y-4 text-center relative">
+   109	          <button 
+   110	            onClick={() => setClientTab('dashboard')} 
+   111	            className="absolute left-0 top-0 sm:top-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs text-slate-700 transition-colors flex items-center gap-1.5"
+   112	          >
+   113	            <ArrowLeft className="w-3.5 h-3.5" />
+   114	            Cancel
+   115	          </button>
+   116	          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-[#118C76] text-xs font-bold mt-10 sm:mt-0">
+   117	            <Sparkles className="w-3.5 h-3.5" />
+   118	            Shoot Booking Wizard
+   119	          </div>
+   120	          <h1 className="text-3xl font-extrabold text-slate-900">Book a Photography Shoot</h1>
+   121	          <p className="text-xs sm:text-sm text-slate-500 font-medium">Complete the 6 quick steps below to submit your shoot request.</p>
+   122	
+   123	          {/* Stepper indicator */}
+   124	          <div className="flex items-center justify-between max-w-lg mx-auto pt-4 px-2">
+   125	            {[1, 2, 3, 4, 5, 6].map(s => (
+   126	              <div key={s} className="flex items-center">
+   127	                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
+   128	                  step === s
+   129	                    ? 'bg-[#16B296] text-white ring-4 ring-emerald-100'
+   130	                    : step > s
+   131	                    ? 'bg-[#118C76] text-white'
+   132	                    : 'bg-slate-200 text-slate-500'
+   133	                }`}>
+   134	                  {step > s ? '✓' : s}
+   135	                </div>
+   136	                {s < 6 && (
+   137	                  <div className={`w-6 sm:w-10 h-1 mx-1 rounded ${step > s ? 'bg-[#16B296]' : 'bg-slate-200'}`} />
+   138	                )}
+   139	              </div>
+   140	            ))}
+   141	          </div>
+   142	        </div>
+   143	      )}
+   144	
+   145	      {/* Step 1: Select Shoot Type */}
+   146	      {step === 1 && (
+   147	        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+   148	          <div>
+   149	            <h2 className="text-xl font-extrabold text-slate-900">Step 1: Select Shoot Type</h2>
+   150	            <p className="text-xs text-slate-500 mt-1">What kind of photography session are you looking for?</p>
+   151	          </div>
+   152	
+   153	          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+   154	            {[
+   155	              { type: 'Wedding', desc: 'Full day or half day wedding coverage & portraits.' },
+   156	              { type: 'Corporate', desc: 'Executive headshots, C-suite & office branding.' },
+   157	              { type: 'Event', desc: 'Galas, product launches, private celebrations.' },
+   158	              { type: 'Product', desc: 'E-commerce lookbooks, flatlays, studio lighting.' },
+   159	              { type: 'Portrait', desc: 'Personal branding, family, maternity, maternity.' }
+   160	            ].map(item => (
+   161	              <div
+   162	                key={item.type}
+   163	                onClick={() => setShootType(item.type as any)}
+   164	                className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between space-y-2 ${
+   165	                  shootType === item.type
+   166	                    ? 'border-[#16B296] bg-emerald-50/50 shadow-xs'
+   167	                    : 'border-slate-200 hover:border-slate-300 bg-white'
+   168	                }`}
+   169	              >
+   170	                <div className="flex items-center justify-between">
+   171	                  <h3 className="font-extrabold text-slate-900 text-base">{item.type}</h3>
+   172	                  {shootType === item.type && (
+   173	                    <div className="w-5 h-5 rounded-full bg-[#16B296] text-white flex items-center justify-center text-xs font-bold">
+   174	                      ✓
+   175	                    </div>
+   176	                  )}
+   177	                </div>
+   178	                <p className="text-xs text-slate-500">{item.desc}</p>
+   179	              </div>
+   180	            ))}
+   181	          </div>
+   182	
+   183	          <div className="pt-4 flex justify-end">
+   184	            <button
+   185	              onClick={() => setStep(2)}
+   186	              className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2"
+   187	            >
+   188	              Continue to Date & Time
+   189	              <ArrowRight className="w-4 h-4" />
+   190	            </button>
+   191	          </div>
+   192	        </div>
+   193	      )}
+   194	
+   195	      {/* Step 2: Select Date & Time */}
+   196	      {step === 2 && (
+   197	        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+   198	          <div>
+   199	            <h2 className="text-xl font-extrabold text-slate-900">Step 2: Date & Schedule</h2>
+   200	            <p className="text-xs text-slate-500 mt-1">Select your preferred date and timing.</p>
+   201	          </div>
+   202	
+   203	          <div className="space-y-4 text-xs">
+   204	            <div>
+   205	              <label className="block font-bold text-slate-700 mb-1">Preferred Date</label>
+   206	              <input
+   207	                type="date"
+   208	                value={date}
+   209	                onChange={(e) => setDate(e.target.value)}
+   210	                className="w-full p-3 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-[#16B296]"
+   211	                required
+   212	              />
+   213	            </div>
+   214	
+   215	            <div className="grid grid-cols-2 gap-4">
+   216	              <div>
+   217	                <label className="block font-bold text-slate-700 mb-1">Start Time</label>
+   218	                <input
+   219	                  type="text"
+   220	                  value={startTime}
+   221	                  onChange={(e) => setStartTime(e.target.value)}
+   222	                  placeholder="10:00 AM"
+   223	                  className="w-full p-3 border border-slate-200 rounded-xl font-medium"
+   224	                />
+   225	              </div>
+   226	
+   227	              <div>
+   228	                <label className="block font-bold text-slate-700 mb-1">End Time</label>
+   229	                <input
+   230	                  type="text"
+   231	                  value={endTime}
+   232	                  onChange={(e) => setEndTime(e.target.value)}
+   233	                  placeholder="08:00 PM"
+   234	                  className="w-full p-3 border border-slate-200 rounded-xl font-medium"
+   235	                />
+   236	              </div>
+   237	            </div>
+   238	          </div>
+   239	
+   240	          <div className="pt-4 flex items-center justify-between">
+   241	            <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+   242	              Back
+   243	            </button>
+   244	            <button onClick={() => setStep(3)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
+   245	              Continue to Location
+   246	              <ArrowRight className="w-4 h-4" />
+   247	            </button>
+   248	          </div>
+   249	        </div>
+   250	      )}
+   251	
+   252	      {/* Step 3: Location & Custom Notes */}
+   253	      {step === 3 && (
+   254	        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+   255	          <div>
+   256	            <h2 className="text-xl font-extrabold text-slate-900">Step 3: Location & Details</h2>
+   257	            <p className="text-xs text-slate-500 mt-1">Where will the shoot take place and do you have special requests?</p>
+   258	          </div>
+   259	
+   260	          <div className="space-y-4 text-xs">
+   261	            <div>
+   262	              <label className="block font-bold text-slate-700 mb-1">Shoot Location / Venue</label>
+   263	              <input
+   264	                type="text"
+   265	                value={location}
+   266	                onChange={(e) => setLocation(e.target.value)}
+   267	                placeholder="Marina Bay Sands, Singapore"
+   268	                className="w-full p-3 border border-slate-200 rounded-xl font-medium"
+   269	                required
+   270	              />
+   271	            </div>
+   272	
+   273	            <div>
+   274	              <label className="block font-bold text-slate-700 mb-1">Special Instructions or Notes for Photographer</label>
+   275	              <textarea
+   276	                value={notes}
+   277	                onChange={(e) => setNotes(e.target.value)}
+   278	                rows={4}
+   279	                placeholder="Mention desired photo styles, specific poses, or drone requirements..."
+   280	                className="w-full p-3 border border-slate-200 rounded-xl font-medium"
+   281	              />
+   282	            </div>
+   283	          </div>
+   284	
+   285	          <div className="pt-4 flex items-center justify-between">
+   286	            <button onClick={() => setStep(2)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+   287	              Back
+   288	            </button>
+   289	            <button onClick={() => setStep(4)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
+   290	              Continue to Photographer
+   291	              <ArrowRight className="w-4 h-4" />
+   292	            </button>
+   293	          </div>
+   294	        </div>
+   295	      )}
+   296	
+   297	      {/* Step 4: Choose Photographer */}
+   298	      {step === 4 && (
+   299	        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+   300	          <div>
+   301	            <h2 className="text-xl font-extrabold text-slate-900">Step 4: Select Photographer</h2>
+   302	            <p className="text-xs text-slate-500 mt-1">Choose the photographer you'd like to work with.</p>
+   303	          </div>
+   304	
+   305	          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   306	            {photographers.map(photog => (
+   307	              <div
+   308	                key={photog.id || photog.name}
+   309	                onClick={() => {
+   310	                  setPhotographer(photog.name);
+   311	                  setPhotographerId(photog.id);
+   312	                }}
+   313	                className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-4 ${
+   314	                  photographerId === photog.id || photographer === photog.name
+   315	                    ? 'border-[#16B296] bg-emerald-50/50 shadow-xs'
+   316	                    : 'border-slate-200 hover:border-slate-300 bg-white'
+   317	                }`}
+   318	              >
+   319	                {photog.avatarUrl ? (
+   320	                  <img src={photog.avatarUrl} alt={photog.name} className="w-12 h-12 rounded-full object-cover shadow-sm ring-1 ring-slate-200 shrink-0" />
+   321	                ) : (
+   322	                  <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+   323	                    <Camera className="w-5 h-5 text-slate-400" />
+   324	                  </div>
+   325	                )}
+   326	                <div className="flex-1 min-w-0">
+   327	                  <div className="flex items-center justify-between gap-2">
+   328	                    <h3 className="font-extrabold text-slate-900 text-sm truncate">{photog.name}</h3>
+   329	                  </div>
+   330	                  {photog.rating && (
+   331	                    <div className="flex items-center gap-1 mt-1">
+   332	                      <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+   333	                      <span className="text-[10px] font-bold text-slate-700">{photog.rating}</span>
+   334	                      <span className="text-[9px] text-slate-400">({photog.reviewCount} reviews)</span>
+   335	                    </div>
+   336	                  )}
+   337	                  {photog.bio && photog.bio.trim() !== '' && (
+   338	                    <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+   339	                      {photog.bio}
+   340	                    </p>
+   341	                  )}
+   342	                </div>
+   343	                {(photographerId === photog.id || photographer === photog.name) && (
+   344	                  <div className="w-5 h-5 rounded-full bg-[#16B296] text-white flex items-center justify-center text-xs font-bold shrink-0">
+   345	                    <Check className="w-3 h-3" />
+   346	                  </div>
+   347	                )}
+   348	              </div>
+   349	            ))}
+   350	          </div>
+   351	
+   352	          <div className="pt-4 flex items-center justify-between">
+   353	            <button onClick={() => setStep(3)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+   354	              Back
+   355	            </button>
+   356	            <button onClick={() => setStep(5)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
+   357	              Continue to Package Selection
+   358	              <ArrowRight className="w-4 h-4" />
+   359	            </button>
+   360	          </div>
+   361	        </div>
+   362	      )}
+   363	
+   364	      {/* Step 5: Choose Package */}
+   365	      {step === 5 && (
+   366	        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+   367	          <div>
+   368	            <h2 className="text-xl font-extrabold text-slate-900">Step 5: Select Photography Package</h2>
+   369	            <p className="text-xs text-slate-500 mt-1">Choose the service package that fits your needs.</p>
+   370	          </div>
+   371	
+   372	          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+   373	            {[
+   374	              { type: 'Basic', price: formatCurrency(850), features: ['3 Hours Coverage', '30 Retouched Photos', 'Online Gallery'] },
+   375	              { type: 'Standard', price: formatCurrency(1800), features: ['6 Hours Coverage', '80 Retouched Photos', 'Online Gallery + Print Layout'] },
+   376	              { type: 'Premium', price: formatCurrency(3800), features: ['Full Day Coverage', '150+ Retouched Photos', '4K Teaser Video Reel', 'Hardbound Album'] }
+   377	            ].map(pkg => (
+   378	              <div
+   379	                key={pkg.type}
+   380	                onClick={() => setPackageType(pkg.type as any)}
+   381	                className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between space-y-3 ${
+   382	                  packageType === pkg.type
+   383	                    ? 'border-[#16B296] bg-emerald-50/50 shadow-xs'
+   384	                    : 'border-slate-200 hover:border-slate-300 bg-white'
+   385	                }`}
+   386	              >
+   387	                <div>
+   388	                  <span className="text-xs font-bold text-[#118C76] uppercase tracking-wider block">{pkg.type}</span>
+   389	                  <div className="text-2xl font-extrabold text-slate-900 mt-1">{pkg.price}</div>
+   390	                </div>
+   391	
+   392	                <ul className="space-y-1.5 text-xs text-slate-600">
+   393	                  {pkg.features.map((f, i) => (
+   394	                    <li key={i} className="flex items-center gap-1.5 font-medium">
+   395	                      <Check className="w-3.5 h-3.5 text-[#16B296]" />
+   396	                      {f}
+   397	                    </li>
+   398	                  ))}
+   399	                </ul>
+   400	              </div>
+   401	            ))}
+   402	          </div>
+   403	
+   404	          <div className="pt-4 flex items-center justify-between">
+   405	            <button onClick={() => setStep(4)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+   406	              Back
+   407	            </button>
+   408	            <button onClick={() => setStep(6)} className="px-6 py-3 rounded-xl bg-[#16B296] text-white font-bold text-xs hover:bg-[#118C76] flex items-center gap-2">
+   409	              Review Booking Summary
+   410	              <ArrowRight className="w-4 h-4" />
+   411	            </button>
+   412	          </div>
+   413	        </div>
+   414	      )}
+   415	
+   416	      {/* Step 6: Review Booking Summary */}
+   417	      {step === 6 && (
+   418	        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+   419	          <div>
+   420	            <h2 className="text-xl font-extrabold text-slate-900">Step 6: Review & Submit Booking</h2>
+   421	            <p className="text-xs text-slate-500 mt-1">Please verify all shoot details before sending request to photographer.</p>
+   422	          </div>
+   423	
+   424	          <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200/80 space-y-3 text-xs">
+   425	            <div className="flex justify-between border-b border-slate-200/60 pb-2">
+   426	              <span className="text-slate-500 font-semibold">Photographer:</span>
+   427	              <span className="font-extrabold text-slate-900">{photographer}</span>
+   428	            </div>
+   429	            <div className="flex justify-between border-b border-slate-200/60 pb-2">
+   430	              <span className="text-slate-500 font-semibold">Shoot Type:</span>
+   431	              <span className="font-extrabold text-slate-900">{shootType} Photography</span>
+   432	            </div>
+   433	            <div className="flex justify-between border-b border-slate-200/60 pb-2">
+   434	              <span className="text-slate-500 font-semibold">Date & Time:</span>
+   435	              <span className="font-extrabold text-slate-900">{date} ({startTime} - {endTime})</span>
+   436	            </div>
+   437	            <div className="flex justify-between border-b border-slate-200/60 pb-2">
+   438	              <span className="text-slate-500 font-semibold">Location:</span>
+   439	              <span className="font-extrabold text-slate-900">{location}</span>
+   440	            </div>
+   441	            <div className="flex justify-between border-b border-slate-200/60 pb-2">
+   442	              <span className="text-slate-500 font-semibold">Selected Package:</span>
+   443	              <span className="font-extrabold text-[#118C76]">{packageType} Package ({formatCurrency(getPackagePrice())})</span>
+   444	            </div>
+   445	            <div>
+   446	              <span className="text-slate-500 font-semibold block mb-1">Notes:</span>
+   447	              <p className="italic text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200">{notes || 'None'}</p>
+   448	            </div>
+   449	          </div>
+   450	
+   451	          <div className="pt-4 flex items-center justify-between">
+   452	            <button onClick={() => setStep(5)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700">
+   453	              Back
+   454	            </button>
+   455	            <button
+   456	              onClick={handleFinalSubmit}
+   457	              className="px-6 py-3.5 rounded-xl bg-[#16B296] text-white font-extrabold text-xs hover:bg-[#118C76] shadow-md flex items-center gap-2"
+   458	            >
+   459	              Submit Booking Request Now
+   460	              <CheckCircle2 className="w-4 h-4" />
+   461	            </button>
+   462	          </div>
+   463	        </div>
+   464	      )}
+   465	
+   466	      {/* Step 7: Payment Screen */}
+   467	      {step === 7 && (
+   468	        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-xl space-y-6 max-w-lg mx-auto">
+   469	          <div className="text-center space-y-2">
+   470	            <h2 className="text-2xl font-extrabold text-slate-900">Secure Payment</h2>
+   471	            <p className="text-xs text-slate-500 font-medium">Please enter your payment details to confirm the booking request.</p>
+   472	          </div>
+   473	          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+   474	            <span className="text-sm font-bold text-slate-700">Total Amount:</span>
+   475	            <span className="text-xl font-extrabold text-[#118C76]">{formatCurrency(getPackagePrice())}</span>
+   476	          </div>
+   477	          <div className="space-y-4">
+   478	            {/* Payment Method Selector */}
+   479	            <div className="flex flex-wrap gap-2">
+   480	              <button 
+   481	                onClick={() => handlePaymentMethodChange('Card')}
+   482	                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'Card' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+   483	              >
+   484	                Card
+   485	              </button>
+   486	              <button 
+   487	                onClick={() => handlePaymentMethodChange('ApplePay')}
+   488	                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1 ${paymentMethod === 'ApplePay' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+   489	              >
+   490	                Apple Pay
+   491	              </button>
+   492	              <button 
+   493	                onClick={() => handlePaymentMethodChange('PayPal')}
+   494	                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'PayPal' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+   495	              >
+   496	                PayPal
+   497	              </button>
+   498	              <button 
+   499	                onClick={() => handlePaymentMethodChange('UPI')}
+   500	                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'UPI' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+   501	              >
+   502	                UPI / QR
+   503	              </button>
+   504	              <button 
+   505	                onClick={() => handlePaymentMethodChange('PayNow')}
+   506	                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'PayNow' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+   507	              >
+   508	                PayNow
+   509	              </button>
+   510	            </div>
+   511	
+   512	            {/* Form Fields based on method */}
+   513	            {paymentMethod === 'Card' && (
+   514	              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+   515	                <div>
+   516	                  <label className="block text-xs font-bold text-slate-700 mb-1">Card Number</label>
+   517	                  <input type="text" value={cardNumber} onChange={e => setCardNumber(e.target.value)} placeholder="**** **** **** ****" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+   518	                </div>
+   519	                <div className="grid grid-cols-2 gap-4">
+   520	                  <div>
+   521	                    <label className="block text-xs font-bold text-slate-700 mb-1">Expiry Date</label>
+   522	                    <input type="text" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} placeholder="MM/YY" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+   523	                  </div>
+   524	                  <div>
+   525	                    <label className="block text-xs font-bold text-slate-700 mb-1">CVC</label>
+   526	                    <input type="text" value={cvc} onChange={e => setCvc(e.target.value)} placeholder="***" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+   527	                  </div>
+   528	                </div>
+   529	              </div>
+   530	            )}
+   531	
+   532	            {paymentMethod === 'ApplePay' && (
+   533	              <div className="space-y-4 animate-in fade-in zoom-in duration-300 text-center py-4 bg-slate-50 rounded-xl border border-slate-100">
+   534	                <div className="w-12 h-12 mx-auto bg-black rounded-full flex items-center justify-center mb-2">
+   535	                  <span className="text-white font-extrabold text-lg"></span>
+   536	                </div>
+   537	                <p className="text-sm font-bold text-slate-800">Apple Pay Ready</p>
+   538	                <p className="text-xs text-slate-500">Click Pay below to authenticate with Face ID / Touch ID.</p>
+   539	              </div>
+   540	            )}
+   541	
+   542	            {paymentMethod === 'PayPal' && (
+   543	              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+   544	                <div>
+   545	                  <label className="block text-xs font-bold text-slate-700 mb-1">PayPal Email</label>
+   546	                  <input type="email" value={paypalEmail} onChange={e => setPaypalEmail(e.target.value)} placeholder="example@paypal.com" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+   547	                </div>
+   548	              </div>
+   549	            )}
+   550	
+   551	            {paymentMethod === 'UPI' && (
+   552	              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+   553	                <div>
+   554	                  <label className="block text-xs font-bold text-slate-700 mb-1">UPI ID</label>
+   555	                  <input type="text" value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="yourname@upi" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+   556	                </div>
+   557	                <div className="text-center py-3">
+   558	                  <span className="text-xs text-slate-500 font-bold">OR</span>
+   559	                </div>
+   560	                <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 text-center">
+   561	                  <div className="w-32 h-32 mx-auto bg-white border border-slate-200 p-2 rounded-lg shadow-sm flex items-center justify-center">
+   562	                    <div className="w-full h-full border-4 border-dashed border-slate-300 rounded flex items-center justify-center text-slate-400 font-bold text-xs">QR Code</div>
+   563	                  </div>
+   564	                  <p className="text-[10px] text-slate-500 mt-3">Scan this QR code with any UPI app</p>
+   565	                </div>
+   566	              </div>
+   567	            )}
+   568	
+   569	            {paymentMethod === 'PayNow' && (
+   570	              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+   571	                <div>
+   572	                  <label className="block text-xs font-bold text-slate-700 mb-1">PayNow Mobile Number / UEN</label>
+   573	                  <input type="text" value={paynowId} onChange={e => setPaynowId(e.target.value)} placeholder="+65 9123 4567" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+   574	                </div>
+   575	              </div>
+   576	            )}
+   577	
+   578	            {/* Error Message */}
+   579	            {/* Error Message */}
+   580	            {paymentError && (
+   581	              <div className="text-xs font-bold text-rose-500 bg-rose-50 p-3 rounded-xl border border-rose-100 animate-in fade-in zoom-in duration-300">
+   582	                {paymentError}
+   583	              </div>
+   584	            )}
+   585	          </div>
+   586	          <div className="pt-4 flex items-center justify-between">
+   587	            <button onClick={() => setStep(6)} disabled={isProcessingPayment} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700 hover:bg-slate-200 transition-colors disabled:opacity-50">
+   588	              Back
+   589	            </button>
+   590	            <button
+   591	              onClick={handlePayment}
+   592	              disabled={isProcessingPayment}
+   593	              className="px-6 py-3.5 rounded-xl bg-[#16B296] text-white font-extrabold text-xs hover:bg-[#118C76] shadow-md flex items-center gap-2 transition-all disabled:opacity-70"
+   594	            >
+   595	              {isProcessingPayment ? 'Processing...' : `Pay ${formatCurrency(getPackagePrice())}`}
+   596	              {!isProcessingPayment && <CheckCircle2 className="w-4 h-4" />}
+   597	            </button>
+   598	          </div>
+   599	        </div>
+   600	      )}
+   601	
+   602	      {/* Step 8: Confirmation Screen */}
+   603	      {step === 8 && (
+   604	        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/90 shadow-xl text-center space-y-6 max-w-lg mx-auto">
+   605	          <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#16B296] flex items-center justify-center mx-auto shadow-md">
+   606	            <CheckCircle2 className="w-8 h-8" />
+   607	          </div>
+   608	
+   609	          <div className="space-y-2">
+   610	            <h2 className="text-2xl font-extrabold text-slate-900">Booking Request Submitted!</h2>
+   611	            <p className="text-xs text-slate-500 leading-relaxed">
+   612	              Your request for <strong>{shootType} Photography</strong> on <strong>{date}</strong> has been sent to <strong>{photographer}</strong>. You will be notified as soon as the photographer confirms.
+   613	            </p>
+   614	          </div>
+   615	
+   616	          <div className="pt-4">
+   617	            <button
+   618	              onClick={() => setClientTab('my-bookings')}
+   619	              className="w-full py-3.5 px-6 rounded-2xl bg-slate-900 text-white font-bold text-xs hover:bg-[#16B296] shadow-md transition-all flex items-center justify-center gap-2"
+   620	            >
+   621	              View My Bookings Dashboard
+   622	              <ArrowRight className="w-4 h-4" />
+   623	            </button>
+   624	          </div>
+   625	        </div>
+   626	      )}
+   627	    </div>
+   628	  );
+   629	};

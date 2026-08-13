@@ -1,0 +1,8 @@
+              <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                b.status === 'Confirmed' ? 'bg-emerald-100 text-[#118C76]' :
+                b.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
+                b.status === 'Cancelled' ? 'bg-rose-100 text-rose-800' :
+                'bg-slate-100 text-slate-700'
+              }`}>
+                • {b.status}
+              </span>

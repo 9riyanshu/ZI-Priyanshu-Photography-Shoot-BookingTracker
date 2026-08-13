@@ -1,0 +1,34 @@
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'Card' | 'PayPal' | 'PayNow'>('Card');
+  const [cardNumber, setCardNumber] = useState('');
+  const [expiryDate, setExpiryDate] = useState('');
+  const [cvc, setCvc] = useState('');
+  const [paypalEmail, setPaypalEmail] = useState('');
+  const [paynowId, setPaynowId] = useState('');
+  const [paymentError, setPaymentError] = useState('');
+
+  const handleFinalSubmit = () => {
+    setStep(7); // Payment step!
+  };
+
+  const handlePayment = () => {
+    setPaymentError('');
+    if (paymentMethod === 'Card') {
+      if (!cardNumber.trim() || !expiryDate.trim() || !cvc.trim()) {
+        setPaymentError('Please fill in all card details.');
+        return;
+      }
+    } else if (paymentMethod === 'PayPal') {
+      if (!paypalEmail.trim()) {
+        setPaymentError('Please enter your PayPal email.');
+        return;
+      }
+    } else if (paymentMethod === 'PayNow') {
+      if (!paynowId.trim()) {
+        setPaymentError('Please enter your PayNow ID / Mobile Number.');
+        return;
+      }
+    }
+
+    setIsProcessingPayment(true);
+    setTimeout(() => {

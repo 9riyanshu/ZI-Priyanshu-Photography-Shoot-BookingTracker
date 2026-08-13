@@ -37,31 +37,76 @@ export const BookShootPage: React.FC = () => {
     return 850;
   };
 
-  const handleFinalSubmit = () => {
-    const newB = createBooking({
-      clientName: userName || 'Sarah Tan',
-      clientEmail: userEmail || 'client@shootflow.com',
-      shootType,
-      date,
-      startTime,
-      endTime,
-      location,
-      packageType,
-      notes,
-      amountSGD: getPackagePrice(),
-      photographerName: photographer,
-      photographerId: photographerId
-    });
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'Card' | 'PayPal' | 'PayNow' | 'ApplePay' | 'UPI'>('Card');
+  const [cardNumber, setCardNumber] = useState('');
+  const [expiryDate, setExpiryDate] = useState('');
+  const [cvc, setCvc] = useState('');
+  const [paypalEmail, setPaypalEmail] = useState('');
+  const [paynowId, setPaynowId] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [paymentError, setPaymentError] = useState('');
 
-    setCreatedBookingId(newB.id);
-    setStep(7); // Confirmation step!
+  const handleFinalSubmit = () => {
+    setStep(7); // Payment step!
+  };
+
+  const handlePaymentMethodChange = (method: 'Card' | 'PayPal' | 'PayNow' | 'ApplePay' | 'UPI') => {
+    setPaymentMethod(method);
+    setPaymentError('');
+  };
+
+  const handlePayment = () => {
+    setPaymentError('');
+    if (paymentMethod === 'Card') {
+      if (!cardNumber.trim() || !expiryDate.trim() || !cvc.trim()) {
+        setPaymentError('Please fill in all card details.');
+        return;
+      }
+    } else if (paymentMethod === 'PayPal') {
+      if (!paypalEmail.trim()) {
+        setPaymentError('Please enter your PayPal email.');
+        return;
+      }
+    } else if (paymentMethod === 'PayNow') {
+      if (!paynowId.trim()) {
+        setPaymentError('Please enter your PayNow ID / Mobile Number.');
+        return;
+      }
+    } else if (paymentMethod === 'UPI') {
+      if (!upiId.trim()) {
+        setPaymentError('Please enter your UPI ID.');
+        return;
+      }
+    }
+
+    setIsProcessingPayment(true);
+    setTimeout(() => {
+      const newB = createBooking({
+        clientName: userName || 'Sarah Tan',
+        clientEmail: userEmail || 'client@shootflow.com',
+        shootType,
+        date,
+        startTime,
+        endTime,
+        location,
+        packageType,
+        notes,
+        amountSGD: getPackagePrice(),
+        photographerName: photographer,
+        photographerId: photographerId
+      });
+      setCreatedBookingId(newB.id);
+      setIsProcessingPayment(false);
+      setStep(8); // Confirmation step!
+    }, 1500);
   };
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 pb-12">
       
       {/* Title & Progress Bar */}
-      {step < 7 && (
+      {step < 8 && (
         <div className="space-y-4 text-center relative">
           <button 
             onClick={() => setClientTab('dashboard')} 
@@ -420,8 +465,144 @@ export const BookShootPage: React.FC = () => {
         </div>
       )}
 
-      {/* Step 7: Confirmation Screen */}
+      {/* Step 7: Payment Screen */}
       {step === 7 && (
+        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-xl space-y-6 max-w-lg mx-auto">
+          <div className="text-center space-y-2">
+            <h2 className="text-2xl font-extrabold text-slate-900">Secure Payment</h2>
+            <p className="text-xs text-slate-500 font-medium">Please enter your payment details to confirm the booking request.</p>
+          </div>
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+            <span className="text-sm font-bold text-slate-700">Total Amount:</span>
+            <span className="text-xl font-extrabold text-[#118C76]">{formatCurrency(getPackagePrice())}</span>
+          </div>
+          <div className="space-y-4">
+            {/* Payment Method Selector */}
+            <div className="flex flex-wrap gap-2">
+              <button 
+                onClick={() => handlePaymentMethodChange('Card')}
+                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'Card' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+              >
+                Card
+              </button>
+              <button 
+                onClick={() => handlePaymentMethodChange('ApplePay')}
+                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1 ${paymentMethod === 'ApplePay' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+              >
+                Apple Pay
+              </button>
+              <button 
+                onClick={() => handlePaymentMethodChange('PayPal')}
+                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'PayPal' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+              >
+                PayPal
+              </button>
+              <button 
+                onClick={() => handlePaymentMethodChange('UPI')}
+                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'UPI' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+              >
+                UPI / QR
+              </button>
+              <button 
+                onClick={() => handlePaymentMethodChange('PayNow')}
+                className={`flex-1 min-w-[80px] p-2 sm:p-3 rounded-xl border text-xs font-bold transition-all ${paymentMethod === 'PayNow' ? 'bg-[#118C76] text-white border-[#118C76]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#118C76]'}`}
+              >
+                PayNow
+              </button>
+            </div>
+
+            {/* Form Fields based on method */}
+            {paymentMethod === 'Card' && (
+              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Card Number</label>
+                  <input type="text" value={cardNumber} onChange={e => setCardNumber(e.target.value)} placeholder="**** **** **** ****" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Expiry Date</label>
+                    <input type="text" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} placeholder="MM/YY" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">CVC</label>
+                    <input type="text" value={cvc} onChange={e => setCvc(e.target.value)} placeholder="***" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {paymentMethod === 'ApplePay' && (
+              <div className="space-y-4 animate-in fade-in zoom-in duration-300 text-center py-4 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="w-12 h-12 mx-auto bg-black rounded-full flex items-center justify-center mb-2">
+                  <span className="text-white font-extrabold text-lg"></span>
+                </div>
+                <p className="text-sm font-bold text-slate-800">Apple Pay Ready</p>
+                <p className="text-xs text-slate-500">Click Pay below to authenticate with Face ID / Touch ID.</p>
+              </div>
+            )}
+
+            {paymentMethod === 'PayPal' && (
+              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">PayPal Email</label>
+                  <input type="email" value={paypalEmail} onChange={e => setPaypalEmail(e.target.value)} placeholder="example@paypal.com" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+                </div>
+              </div>
+            )}
+
+            {paymentMethod === 'UPI' && (
+              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">UPI ID</label>
+                  <input type="text" value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="yourname@upi" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+                </div>
+                <div className="text-center py-3">
+                  <span className="text-xs text-slate-500 font-bold">OR</span>
+                </div>
+                <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 text-center">
+                  <div className="w-32 h-32 mx-auto bg-white border border-slate-200 p-2 rounded-lg shadow-sm flex items-center justify-center">
+                    <div className="w-full h-full border-4 border-dashed border-slate-300 rounded flex items-center justify-center text-slate-400 font-bold text-xs">QR Code</div>
+                  </div>
+                  <p className="text-[10px] text-slate-500 mt-3">Scan this QR code with any UPI app</p>
+                </div>
+              </div>
+            )}
+
+            {paymentMethod === 'PayNow' && (
+              <div className="space-y-4 animate-in fade-in zoom-in duration-300">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">PayNow Mobile Number / UEN</label>
+                  <input type="text" value={paynowId} onChange={e => setPaynowId(e.target.value)} placeholder="+65 9123 4567" className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-[#16B296] focus:border-transparent outline-none" />
+                </div>
+              </div>
+            )}
+
+            {/* Error Message */}
+            {/* Error Message */}
+            {paymentError && (
+              <div className="text-xs font-bold text-rose-500 bg-rose-50 p-3 rounded-xl border border-rose-100 animate-in fade-in zoom-in duration-300">
+                {paymentError}
+              </div>
+            )}
+          </div>
+          <div className="pt-4 flex items-center justify-between">
+            <button onClick={() => setStep(6)} disabled={isProcessingPayment} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs text-slate-700 hover:bg-slate-200 transition-colors disabled:opacity-50">
+              Back
+            </button>
+            <button
+              onClick={handlePayment}
+              disabled={isProcessingPayment}
+              className="px-6 py-3.5 rounded-xl bg-[#16B296] text-white font-extrabold text-xs hover:bg-[#118C76] shadow-md flex items-center gap-2 transition-all disabled:opacity-70"
+            >
+              {isProcessingPayment ? 'Processing...' : `Pay ${formatCurrency(getPackagePrice())}`}
+              {!isProcessingPayment && <CheckCircle2 className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 8: Confirmation Screen */}
+      {step === 8 && (
         <div className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/90 shadow-xl text-center space-y-6 max-w-lg mx-auto">
           <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#16B296] flex items-center justify-center mx-auto shadow-md">
             <CheckCircle2 className="w-8 h-8" />
@@ -445,7 +626,6 @@ export const BookShootPage: React.FC = () => {
           </div>
         </div>
       )}
-
     </div>
   );
 };

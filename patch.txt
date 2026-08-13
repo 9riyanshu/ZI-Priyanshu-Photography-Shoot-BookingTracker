@@ -1,0 +1,84 @@
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+              <div className="flex-1 space-y-2 mr-4">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Shoot Progression</span>
+                <div className="grid grid-cols-4 gap-2 text-[10px] font-bold text-center">
+                  <div className={`p-2 rounded-xl ${b.status === 'Pending' || b.status === 'Confirmed' ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
+                    1. Requested
+                  </div>
+                  <div className={`p-2 rounded-xl ${b.status === 'Confirmed' ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
+                    2. Confirmed
+                  </div>
+                  <div className={`p-2 rounded-xl ${b.status === 'Confirmed' && (b.pipelineStage === 'Editing' || b.pipelineStage === 'Ready for Review' || b.pipelineStage === 'Approved' || b.pipelineStage === 'Delivered') ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
+                    3. In Editing
+                  </div>
+                  <div className={`p-2 rounded-xl ${b.status === 'Confirmed' && b.pipelineStage === 'Delivered' ? 'bg-emerald-100 text-[#118C76]' : 'bg-slate-100 text-slate-400'}`}>
+                    4. Delivered
+                  </div>
+                </div>
+              </div>
+              
+              {(b.status === 'Pending' || b.status === 'Confirmed') && (
+                <button
+                  onClick={() => setBookingToCancel(b)}
+                  className="px-4 py-2 mt-4 rounded-xl text-xs font-bold text-rose-500 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 border border-rose-100"
+                >
+                  Cancel Booking
+                </button>
+              )}
+            </div>
+
+          </div>
+        ))}
+      </div>
+
+      {/* Cancel Confirmation Modal */}
+      {bookingToCancel && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative">
+            <button
+              onClick={() => setBookingToCancel(null)}
+              className="absolute top-4 right-4 p-2 text-slate-400 hover:bg-slate-100 rounded-full"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex flex-col items-center text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                <AlertTriangle className="w-8 h-8" />
+              </div>
+              <h2 className="text-2xl font-extrabold text-slate-900">Cancel Booking?</h2>
+              
+              {bookingToCancel.status === 'Confirmed' ? (
+                <div className="bg-rose-50 border border-rose-100 p-4 rounded-2xl text-left">
+                  <p className="text-sm text-rose-800 font-semibold mb-2">Cancellation Policy Notice</p>
+                  <p className="text-xs text-rose-600 leading-relaxed">
+                    Since this booking is already <strong>Confirmed</strong>, cancelling now will result in a 
+                    <strong> 25% deduction</strong> from the amount you have paid. The remaining 75% will be refunded to your original payment method within 5-7 business days.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-600">
+                  Are you sure you want to cancel this booking request? You won't be charged since it hasn't been confirmed yet.
+                </p>
+              )}
+
+              <div className="w-full flex gap-3 pt-4">
+                <button
+                  onClick={() => setBookingToCancel(null)}
+                  className="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200"
+                >
+                  Keep Booking
+                </button>
+                <button
+                  onClick={confirmCancel}
+                  className="flex-1 py-3 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-700 shadow-md"
+                >
+                  Yes, Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

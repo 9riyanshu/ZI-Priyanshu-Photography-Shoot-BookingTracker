@@ -1,0 +1,45 @@
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'Card' | 'PayPal' | 'PayNow' | 'ApplePay' | 'UPI'>('Card');
+  const [cardNumber, setCardNumber] = useState('');
+  const [expiryDate, setExpiryDate] = useState('');
+  const [cvc, setCvc] = useState('');
+  const [paypalEmail, setPaypalEmail] = useState('');
+  const [paynowId, setPaynowId] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [paymentError, setPaymentError] = useState('');
+
+  const handleFinalSubmit = () => {
+    setStep(7); // Payment step!
+  };
+
+  const handlePaymentMethodChange = (method: 'Card' | 'PayPal' | 'PayNow' | 'ApplePay' | 'UPI') => {
+    setPaymentMethod(method);
+    setPaymentError('');
+  };
+
+  const handlePayment = () => {
+    setPaymentError('');
+    if (paymentMethod === 'Card') {
+      if (!cardNumber.trim() || !expiryDate.trim() || !cvc.trim()) {
+        setPaymentError('Please fill in all card details.');
+        return;
+      }
+    } else if (paymentMethod === 'PayPal') {
+      if (!paypalEmail.trim()) {
+        setPaymentError('Please enter your PayPal email.');
+        return;
+      }
+    } else if (paymentMethod === 'PayNow') {
+      if (!paynowId.trim()) {
+        setPaymentError('Please enter your PayNow ID / Mobile Number.');
+        return;
+      }
+    } else if (paymentMethod === 'UPI') {
+      if (!upiId.trim()) {
+        setPaymentError('Please enter your UPI ID.');
+        return;
+      }
+    }
+
+    setIsProcessingPayment(true);
+    setTimeout(() => {

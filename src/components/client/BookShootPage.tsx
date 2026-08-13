@@ -291,9 +291,11 @@ export const BookShootPage: React.FC = () => {
                       <span className="text-[9px] text-slate-400">({photog.reviewCount} reviews)</span>
                     </div>
                   )}
-                  <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                    {photog.bio && photog.bio.trim() !== '' ? photog.bio : 'Experienced professional photographer specializing in commercial shoots, portraits, and editorial storytelling.'}
-                  </p>
+                  {photog.bio && photog.bio.trim() !== '' && (
+                    <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                      {photog.bio}
+                    </p>
+                  )}
                 </div>
                 {(photographerId === photog.id || photographer === photog.name) && (
                   <div className="w-5 h-5 rounded-full bg-[#16B296] text-white flex items-center justify-center text-xs font-bold shrink-0">

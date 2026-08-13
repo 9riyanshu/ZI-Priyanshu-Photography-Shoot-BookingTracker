@@ -163,7 +163,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           <div className="w-full max-w-[1024px] mx-auto px-6 mt-16 relative z-10">
             <div className="bg-white p-3 rounded-2xl border border-[#e2e8f0] shadow-2xl relative overflow-hidden">
               <img
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAy_wNKLPTDnfp-yIe_vcwKgSz6bnjdK4dGYZSwrR1ORX0WRfU6ezUW8qBNnebrXkwOgtlkivR9gQ7mETubDvSyiXh9XVfHIHWxWqg3Kr8rvp5Bh5EnV3Aefjbc3RD-vwVL11KiPPu8Ru6EAPUf7TGxZBZRHn1qOrdF1CiqayDuK2YhV712sqxueNV0QOBcIJ2TOkoyF6PlcEaM736b-AaufKEnMKP_LlWLNtaTVeowB0ILPxK6w0LjhA"
+                src="https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=1600&q=80"
                 alt="Modern Photography Studio Dashboard"
                 className="w-full h-auto aspect-[16/9] object-cover rounded-xl"
               />

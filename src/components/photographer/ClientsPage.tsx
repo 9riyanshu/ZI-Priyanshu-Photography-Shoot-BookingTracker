@@ -12,7 +12,8 @@ import {
   Lock,
   Save,
   CheckCircle2,
-  Calendar
+  Calendar,
+  User
 } from 'lucide-react';
 
 export const ClientsPage: React.FC = () => {
@@ -82,11 +83,17 @@ export const ClientsPage: React.FC = () => {
             className="bg-white rounded-3xl p-6 border-2 border-slate-200/90 shadow-2xs hover:border-[#16B296] transition-all cursor-pointer space-y-4 hover:shadow-md"
           >
             <div className="flex items-center gap-3">
-              <img
-                src={client.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120'}
-                alt={client.name}
-                className="w-12 h-12 rounded-2xl object-cover ring-2 ring-emerald-500/30"
-              />
+              {client.avatarUrl ? (
+                <img
+                  src={client.avatarUrl}
+                  alt={client.name}
+                  className="w-12 h-12 rounded-2xl object-cover ring-2 ring-emerald-500/30"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-2xl bg-slate-100 border-2 border-emerald-500/30 flex items-center justify-center shrink-0">
+                  <User className="w-6 h-6 text-slate-400" />
+                </div>
+              )}
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base">{client.name}</h3>
                 <p className="text-xs text-slate-400 font-medium">{client.email}</p>
@@ -137,11 +144,17 @@ export const ClientsPage: React.FC = () => {
               {/* Drawer Header */}
               <div className="px-6 py-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={selectedClient.avatarUrl}
-                    alt={selectedClient.name}
-                    className="w-10 h-10 rounded-xl object-cover ring-2 ring-emerald-500"
-                  />
+                  {selectedClient.avatarUrl ? (
+                    <img
+                      src={selectedClient.avatarUrl}
+                      alt={selectedClient.name}
+                      className="w-10 h-10 rounded-xl object-cover ring-2 ring-emerald-500"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-xl bg-slate-200 border-2 border-emerald-500 flex items-center justify-center shrink-0">
+                      <User className="w-5 h-5 text-slate-500" />
+                    </div>
+                  )}
                   <div>
                     <h3 className="font-extrabold text-slate-900 text-base">{selectedClient.name}</h3>
                     <p className="text-xs text-slate-500">{selectedClient.email}</p>

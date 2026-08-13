@@ -104,11 +104,13 @@ export const SettingsPage: React.FC = () => {
   const [currency, setCurrency] = useState(settings.currency);
   const [isStudioSaved, setIsStudioSaved] = useState(false);
 
+  const currentPhotographer = photographers.find(p => p.email.toLowerCase() === userEmail.toLowerCase());
+
   // Profile Form states
-  const [profName, setProfName] = useState(userName || 'Alex Morgan');
-  const [profEmail, setProfEmail] = useState(userEmail || 'admin@shootflow.com');
-  const [profPhone, setProfPhone] = useState('+65 9123 4567');
-  const [profBio, setProfBio] = useState('Lead Photographer & Visual Artist. Over 8 years of experience capturing moments.');
+  const [profName, setProfName] = useState(currentPhotographer?.name || userName || 'Alex Morgan');
+  const [profEmail, setProfEmail] = useState(currentPhotographer?.email || userEmail || 'admin@shootflow.com');
+  const [profPhone, setProfPhone] = useState(currentPhotographer?.phone || '');
+  const [profBio, setProfBio] = useState(currentPhotographer?.bio || '');
   const [tempAvatar, setTempAvatar] = useState(photographerAvatar || '');
   const [isProfileSaved, setIsProfileSaved] = useState(false);
 
@@ -187,8 +189,10 @@ export const SettingsPage: React.FC = () => {
     setTimezone(settings.timezone);
     setCurrency(settings.currency);
 
-    setProfName(userName || 'Alex Morgan');
-    setProfEmail(userEmail || 'admin@shootflow.com');
+    setProfName(currentPhotographer?.name || userName || 'Alex Morgan');
+    setProfEmail(currentPhotographer?.email || userEmail || 'admin@shootflow.com');
+    setProfPhone(currentPhotographer?.phone || '');
+    setProfBio(currentPhotographer?.bio || '');
     setTempAvatar(photographerAvatar || '');
 
     setBookingRequests(settings.notifications?.bookingRequests ?? true);

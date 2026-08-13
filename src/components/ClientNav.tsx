@@ -9,6 +9,7 @@ import {
   Home,
   PlusCircle,
   CalendarCheck,
+  ClipboardList,
   FolderKanban,
   User,
   Search,
@@ -47,7 +48,7 @@ export const ClientNav: React.FC = () => {
 
   const navItems: { tab: ClientTab; label: string; icon: React.ReactNode }[] = [
     { tab: 'dashboard', label: 'Home', icon: <Home className="w-4 h-4" /> },
-    { tab: 'my-bookings', label: 'My Bookings', icon: <CalendarCheck className="w-4 h-4" /> },
+    { tab: 'my-bookings', label: 'My Bookings', icon: <ClipboardList className="w-4 h-4" /> },
     { tab: 'my-deliverables', label: 'My Deliverables', icon: <FolderKanban className="w-4 h-4" /> },
     { tab: 'profile', label: 'Profile', icon: <User className="w-4 h-4" /> }
   ];

@@ -323,7 +323,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               email: email,
               studioName: settings.studioName || `${resolvedName} Studio`,
               role: 'Independent Photographer',
-              avatarUrl: photographerAvatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop',
+              avatarUrl: photographerAvatar || '',
               rating: 5.0,
               reviewCount: 0,
               bio: '',
@@ -357,7 +357,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             completedProjects: 0,
             lastActivity: 'Just now',
             internalNotes: '',
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'
+            avatarUrl: ''
           }
         ]);
       }

@@ -8,6 +8,7 @@ import { ThemeToggle } from './ThemeToggle';
 import {
   LayoutDashboard,
   CalendarDays,
+  ClipboardList,
   Kanban,
   PackageCheck,
   Users,
@@ -51,7 +52,7 @@ export const PhotographerNav: React.FC = () => {
 
   const primaryNavItems: { tab: PhotographerTab; label: string; icon: React.ReactNode }[] = [
     { tab: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { tab: 'bookings', label: 'Bookings', icon: <CalendarDays className="w-4 h-4" /> },
+    { tab: 'bookings', label: 'Bookings', icon: <ClipboardList className="w-4 h-4" /> },
     { tab: 'calendar', label: 'Calendar', icon: <CalendarDays className="w-4 h-4" /> },
     { tab: 'pipeline', label: 'Pipeline', icon: <Kanban className="w-4 h-4" /> },
     { tab: 'deliverables', label: 'Deliverables', icon: <PackageCheck className="w-4 h-4" /> },

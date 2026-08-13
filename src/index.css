@@ -330,6 +330,11 @@ html.dark footer a {
   color: rgba(5, 37, 31, 0.85) !important;
 }
 
+html.dark footer h4,
+html.dark footer h3 {
+  color: #031915 !important;
+}
+
 html.dark footer button:hover,
 html.dark footer a:hover {
   color: #ffffff !important;

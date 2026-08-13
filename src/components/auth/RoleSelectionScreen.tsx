@@ -16,13 +16,13 @@ export const RoleSelectionScreen: React.FC<RoleSelectionScreenProps> = ({
   onBackToHome
 }) => {
   return (
-    <div className="relative h-screen max-h-screen overflow-hidden bg-[#eef7f5] flex flex-col justify-between py-4 px-4 sm:px-6 lg:px-8 selection:bg-[#16B296] selection:text-white">
+    <div className="relative min-h-screen sm:h-screen sm:max-h-screen overflow-y-auto sm:overflow-hidden bg-[#eef7f5] flex flex-col justify-between py-4 px-4 sm:px-6 lg:px-8 selection:bg-[#16B296] selection:text-white">
       {/* Background Image & Light Overlay Layer */}
       <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 transform scale-105 pointer-events-none"
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat opacity-40 transform scale-105 pointer-events-none"
         style={{ backgroundImage: `url(${roleSelectBg})` }}
       />
-      <div className="absolute inset-0 bg-gradient-to-br from-[#f0f8f6]/85 via-[#e3f2ef]/75 to-[#d7ebe6]/85 backdrop-blur-3xs pointer-events-none" />
+      <div className="fixed inset-0 bg-gradient-to-br from-[#f0f8f6]/85 via-[#e3f2ef]/75 to-[#d7ebe6]/85 backdrop-blur-3xs pointer-events-none" />
 
       {/* Top Header */}
       <div className="relative z-10 max-w-7xl mx-auto w-full flex items-center justify-between pt-1 pb-2">

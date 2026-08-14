@@ -76,7 +76,7 @@ export const INITIAL_DELIVERABLES: Deliverable[] = [
   {
     id: 'del-101',
     bookingId: 'bk-101',
-    name: 'Corporate Highlight Reel',
+    name: 'Corporate Shoot Gallery',
     clientName: 'Sarah Tan',
     clientEmail: 'client@shootflow.com',
     shootDate: '2026-08-20',
@@ -93,7 +93,7 @@ export const INITIAL_DELIVERABLES: Deliverable[] = [
   {
     id: 'del-102',
     bookingId: 'bk-102',
-    name: 'Luxury Product Lookbook Gallery',
+    name: 'Product Shoot Gallery',
     clientName: 'Sarah Tan',
     clientEmail: 'client@shootflow.com',
     shootDate: '2026-08-25',
@@ -109,7 +109,7 @@ export const INITIAL_DELIVERABLES: Deliverable[] = [
   {
     id: 'del-103',
     bookingId: 'bk-103',
-    name: 'Sunset Portraiture Suite',
+    name: 'Portrait Shoot Gallery',
     clientName: 'Sarah Tan',
     clientEmail: 'client@shootflow.com',
     shootDate: '2026-08-28',

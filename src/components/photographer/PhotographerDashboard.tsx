@@ -689,23 +689,27 @@ export const PhotographerDashboard: React.FC = () => {
           </div>
 
           <div className="space-y-3">
-            {deliverables.filter(d => d.status === 'Ready for Review' || d.status === 'Changes Requested').map(del => (
-              <div
-                key={del.id}
-                className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 flex items-center justify-between gap-4 hover:bg-emerald-50/40 transition-colors"
-              >
-                <div className="min-w-0">
-                  <h4 className="font-bold text-slate-900 text-sm truncate">{del.name}</h4>
-                  <p className="text-xs text-slate-500">Client: {del.clientName} • Due: {del.dueDate}</p>
-                </div>
+            {deliverables.filter(d => d.status === 'Ready for Review' || d.status === 'Changes Requested').map(del => {
+              const b = bookings.find(x => x.id === del.bookingId);
+              const shootName = b ? `${b.shootType} Shoot Gallery` : del.name;
+              return (
+                <div
+                  key={del.id}
+                  className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 flex items-center justify-between gap-4 hover:bg-emerald-50/40 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-slate-900 text-sm truncate">{shootName}</h4>
+                    <p className="text-xs text-slate-500">Client: {del.clientName} • Due: {del.dueDate}</p>
+                  </div>
 
-                <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                  del.status === 'Ready for Review' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
-                }`}>
-                  {del.status}
-                </span>
-              </div>
-            ))}
+                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                    del.status === 'Ready for Review' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
+                  }`}>
+                    {del.status}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 

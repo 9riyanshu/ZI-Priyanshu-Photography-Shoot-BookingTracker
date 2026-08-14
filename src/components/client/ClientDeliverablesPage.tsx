@@ -161,8 +161,12 @@ export const ClientDeliverablesPage: React.FC = () => {
             del.name.toLowerCase().includes('wedding') ? 'Wedding' :
             del.name.toLowerCase().includes('product') ? 'Product' :
             del.name.toLowerCase().includes('portrait') ? 'Portrait' :
-            del.name.toLowerCase().includes('corporate') ? 'Corporate' : 'Photography'
+            del.name.toLowerCase().includes('corporate') ? 'Corporate' : 
+            del.name.toLowerCase().includes('event') ? 'Event' : 'Photography'
           );
+          const shootTitle = associatedBooking
+            ? `${associatedBooking.shootType} Shoot Gallery`
+            : `${shootType} Shoot Gallery`;
 
           return (
             <div
@@ -183,7 +187,7 @@ export const ClientDeliverablesPage: React.FC = () => {
                       Date: {del.shootDate}
                     </span>
                   </div>
-                  <h3 className="text-lg font-extrabold text-slate-900">{del.name}</h3>
+                  <h3 className="text-lg font-extrabold text-slate-900">{shootTitle}</h3>
                 </div>
 
                 <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
@@ -302,7 +306,19 @@ export const ClientDeliverablesPage: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-[#16B296]" />
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#118C76]">Asset Review Gallery</span>
                 </div>
-                <h3 className="font-extrabold text-slate-900 text-xl sm:text-2xl leading-tight">{selectedDeliverable.name}</h3>
+                <h3 className="font-extrabold text-slate-900 text-xl sm:text-2xl leading-tight">
+                  {(() => {
+                    const b = bookings.find(x => x.id === selectedDeliverable.bookingId);
+                    if (b) return `${b.shootType} Shoot Gallery`;
+                    const lower = selectedDeliverable.name.toLowerCase();
+                    const type = lower.includes('wedding') ? 'Wedding' :
+                      lower.includes('product') ? 'Product' :
+                      lower.includes('portrait') ? 'Portrait' :
+                      lower.includes('corporate') ? 'Corporate' :
+                      lower.includes('event') ? 'Event' : 'Photography';
+                    return `${type} Shoot Gallery`;
+                  })()}
+                </h3>
               </div>
               <button 
                 onClick={() => setSelectedDeliverable(null)} 

@@ -203,23 +203,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.error(e);
     }
     const raw = safeParse('shootflow_deliverables', INITIAL_DELIVERABLES);
+    const parsedBookings = safeParse('shootflow_bookings', INITIAL_BOOKINGS);
     const filtered = raw
       .filter(d => d.id !== 'del-delivered-demo' && d.name !== 'Sunset Cinematic Portraiture Suite')
       .map(d => {
-        // Clean up legacy verbose or test titles
-        let cleanedName = d.name;
-        if (cleanedName.includes('MBS Luxury') || cleanedName.includes('Wedding Highlights')) {
-          cleanedName = 'Wedding Highlight Reel';
-        } else if (cleanedName.includes('Luxury Product') || cleanedName.includes('Lookbook')) {
-          cleanedName = 'Product Shoot Gallery';
-        } else if (cleanedName.includes('Sunset Portraiture')) {
-          cleanedName = 'Portraiture Gallery';
-        } else if (cleanedName.includes('Corporate Highlight')) {
-          cleanedName = 'Corporate Event Gallery';
+        // Clean up and standardize shoot naming properly as per booking
+        const matchedBk = parsedBookings.find(b => b.id === d.bookingId);
+        let shootLabel = matchedBk?.shootType as string | undefined;
+        if (!shootLabel) {
+          const lower = d.name.toLowerCase();
+          if (lower.includes('wedding')) shootLabel = 'Wedding';
+          else if (lower.includes('product')) shootLabel = 'Product';
+          else if (lower.includes('portrait')) shootLabel = 'Portrait';
+          else if (lower.includes('corporate')) shootLabel = 'Corporate';
+          else if (lower.includes('event')) shootLabel = 'Event';
+          else shootLabel = 'Photography';
         }
         return {
           ...d,
-          name: cleanedName
+          name: `${shootLabel} Shoot Gallery`
         };
       });
     const seen = new Set<string>();
@@ -595,7 +597,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const autoDel: Deliverable = {
               id: newId,
               bookingId: b.id,
-              name: `${b.shootType} Highlight Reel`,
+              name: `${b.shootType} Shoot Gallery`,
               clientName: b.clientName,
               clientEmail: b.clientEmail,
               status: mappedStatus!,

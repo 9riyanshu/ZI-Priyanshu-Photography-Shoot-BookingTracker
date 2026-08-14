@@ -236,11 +236,13 @@ export const DeliverablesPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100 text-slate-700 font-medium">
               {filtered.map(d => {
                 const isOverdue = d.status !== 'Approved' && d.status !== 'Delivered' && d.dueDate < '2026-08-11';
+                const b = bookings.find(x => x.id === d.bookingId);
+                const shootName = b ? `${b.shootType} Shoot Gallery` : d.name;
                 return (
                   <tr key={d.id} className={`hover:bg-slate-50/70 transition-colors ${isOverdue ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''}`}>
                     <td className="py-4 px-6">
                       <div className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                        {d.name}
+                        {shootName}
                         {isOverdue && (
                           <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-extrabold uppercase border border-rose-200 flex items-center gap-1">
                             <AlertCircle className="w-3 h-3 text-rose-600" /> Overdue

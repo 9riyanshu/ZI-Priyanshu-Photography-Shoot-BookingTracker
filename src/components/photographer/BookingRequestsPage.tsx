@@ -95,29 +95,38 @@ export const BookingRequestsPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Filter and Search Bar without outer container */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         
         {/* Filter Pills */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['All', 'Pending', 'Confirmed', 'Declined', 'Completed'] as const).map(st => (
-            <button
-              key={st}
-              onClick={() => setFilter(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                filter === st
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-              }`}
-            >
-              {st}
-              {st === 'Pending' && bookings.filter(b => b.status === 'Pending').length > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px]">
-                  {bookings.filter(b => b.status === 'Pending').length}
-                </span>
-              )}
-            </button>
-          ))}
+          {(['All', 'Pending', 'Confirmed', 'Declined', 'Completed', 'Cancelled'] as const).map(st => {
+            const count = st === 'All' ? bookings.length : bookings.filter(b => b.status === st).length;
+            return (
+              <button
+                key={st}
+                onClick={() => setFilter(st)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  filter === st
+                    ? 'bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-900'
+                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+                }`}
+              >
+                <span>{st}</span>
+                {count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                      filter === st
+                        ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Search Bar */}
@@ -128,7 +137,7 @@ export const BookingRequestsPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search booking or client..."
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-[#16B296]"
+            className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#16B296] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs"
           />
         </div>
 
@@ -146,7 +155,7 @@ export const BookingRequestsPage: React.FC = () => {
                 <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                   b.status === 'Confirmed' ? 'bg-emerald-100 text-[#118C76]' :
                   b.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
-                  b.status === 'Declined' ? 'bg-rose-100 text-rose-800' :
+                  b.status === 'Declined' || b.status === 'Cancelled' ? 'bg-rose-100 text-rose-800' :
                   'bg-slate-100 text-slate-700'
                 }`}>
                   • {b.status}

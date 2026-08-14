@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export const ClientDeliverablesPage: React.FC = () => {
-  const { deliverables, userEmail, userName, approveDeliverable, requestDeliverableChanges, ratePhotographer } = useApp();
+  const { deliverables, bookings, userEmail, userName, approveDeliverable, requestDeliverableChanges, ratePhotographer } = useApp();
   const [selectedDeliverable, setSelectedDeliverable] = useState<Deliverable | null>(null);
   const [previewFileIndex, setPreviewFileIndex] = useState<number>(0);
   const [isChangeModalOpen, setIsChangeModalOpen] = useState(false);
@@ -155,31 +155,47 @@ export const ClientDeliverablesPage: React.FC = () => {
 
       {/* Deliverables List */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {myDeliverables.map(del => (
-          <div
-            key={del.id}
-            className={`bg-white rounded-3xl p-6 border-2 transition-all space-y-4 ${
-              del.status === 'Ready for Review'
-                ? 'border-[#16B296] shadow-md ring-4 ring-emerald-50'
-                : 'border-slate-200/90 shadow-2xs'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shoot Date: {del.shootDate}</span>
-                <h3 className="text-lg font-extrabold text-slate-900 mt-0.5">{del.name}</h3>
-              </div>
+        {myDeliverables.map(del => {
+          const associatedBooking = bookings.find(b => b.id === del.bookingId);
+          const shootType = associatedBooking?.shootType || (
+            del.name.toLowerCase().includes('wedding') ? 'Wedding' :
+            del.name.toLowerCase().includes('product') ? 'Product' :
+            del.name.toLowerCase().includes('portrait') ? 'Portrait' :
+            del.name.toLowerCase().includes('corporate') ? 'Corporate' : 'Photography'
+          );
 
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
-                del.status === 'Ready for Review' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                del.status === 'Approved' ? 'bg-emerald-100 text-[#118C76]' :
-                del.status === 'Delivered' ? 'bg-indigo-100 text-indigo-800' :
-                del.status === 'Changes Requested' ? 'bg-rose-100 text-rose-800' :
-                'bg-slate-100 text-slate-700'
-              }`}>
-                {del.status}
-              </span>
-            </div>
+          return (
+            <div
+              key={del.id}
+              className={`bg-white rounded-3xl p-6 border-2 transition-all space-y-4 ${
+                del.status === 'Ready for Review'
+                  ? 'border-[#16B296] shadow-md ring-4 ring-emerald-50'
+                  : 'border-slate-200/90 shadow-2xs'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10px] uppercase tracking-wide">
+                      {shootType} Shoot
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      Date: {del.shootDate}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-slate-900">{del.name}</h3>
+                </div>
+
+                <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                  del.status === 'Ready for Review' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                  del.status === 'Approved' ? 'bg-emerald-100 text-[#118C76]' :
+                  del.status === 'Delivered' ? 'bg-indigo-100 text-indigo-800' :
+                  del.status === 'Changes Requested' ? 'bg-rose-100 text-rose-800' :
+                  'bg-slate-100 text-slate-700'
+                }`}>
+                  {del.status}
+                </span>
+              </div>
 
             <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-2xl border border-slate-100">
               {del.description}
@@ -270,22 +286,35 @@ export const ClientDeliverablesPage: React.FC = () => {
             </div>
 
           </div>
-        ))}
+        );
+        })}
       </div>
 
       {/* Deliverable Review Gallery Modal */}
       {selectedDeliverable && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] my-auto overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#118C76]">Asset Review Gallery</span>
-                <h3 className="font-extrabold text-slate-900 text-2xl">{selectedDeliverable.name}</h3>
+            {/* Modal Header - Fixed at Top */}
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 sm:px-8 py-5 bg-white shrink-0">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#16B296]" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#118C76]">Asset Review Gallery</span>
+                </div>
+                <h3 className="font-extrabold text-slate-900 text-xl sm:text-2xl leading-tight">{selectedDeliverable.name}</h3>
               </div>
-              <button onClick={() => setSelectedDeliverable(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
+              <button 
+                onClick={() => setSelectedDeliverable(null)} 
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                title="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
+            {/* Modal Scrollable Body */}
+            <div className="p-6 sm:p-8 space-y-6 overflow-y-auto custom-scrollbar flex-1">
             {/* Interactive File Preview / Download Panel */}
             {(() => {
               const isFinal = selectedDeliverable.status === 'Delivered' || selectedDeliverable.status === 'Approved';
@@ -442,12 +471,14 @@ export const ClientDeliverablesPage: React.FC = () => {
               <p>{selectedDeliverable.description}</p>
             </div>
 
-            {/* Review Action Buttons */}
+            </div>
+
+            {/* Review Action Buttons - Fixed at Bottom */}
             {selectedDeliverable.status === 'Ready for Review' && (
-              <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-3">
+              <div className="px-6 sm:px-8 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0">
                 <button
                   onClick={() => setIsChangeModalOpen(true)}
-                  className="w-full sm:w-auto px-5 py-3 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs hover:bg-rose-100 border border-rose-200 flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto px-5 py-3 rounded-xl bg-rose-50 text-rose-700 font-bold text-xs hover:bg-rose-100 border border-rose-200 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Request Revisions
@@ -455,7 +486,7 @@ export const ClientDeliverablesPage: React.FC = () => {
 
                 <button
                   onClick={() => handleApprove(selectedDeliverable.id)}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#16B296] text-white font-extrabold text-xs hover:bg-[#118C76] shadow-md flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#16B296] text-white font-extrabold text-xs hover:bg-[#118C76] shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
                   <ThumbsUp className="w-4 h-4" />
                   Approve Deliverable Now
@@ -464,8 +495,11 @@ export const ClientDeliverablesPage: React.FC = () => {
             )}
 
             {selectedDeliverable.status !== 'Ready for Review' && (
-              <div className="pt-4 border-t border-slate-100 flex justify-end">
-                <button onClick={() => setSelectedDeliverable(null)} className="px-5 py-2.5 rounded-xl bg-slate-100 font-bold text-xs">
+              <div className="px-6 sm:px-8 py-4 border-t border-slate-100 bg-slate-50/50 flex justify-end shrink-0">
+                <button 
+                  onClick={() => setSelectedDeliverable(null)} 
+                  className="px-6 py-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-800 font-bold text-xs cursor-pointer transition-colors"
+                >
                   Close
                 </button>
               </div>

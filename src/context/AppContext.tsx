@@ -77,6 +77,7 @@ interface AppContextType {
   addNotification: (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  clearAllNotifications: () => void;
   
   // Settings
   updateSettings: (newSettings: Partial<PhotographerSettings>) => void;
@@ -92,6 +93,12 @@ interface AppContextType {
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
+
+let uniqueSequenceCounter = 0;
+export const generateUniqueId = (prefix: string): string => {
+  uniqueSequenceCounter += 1;
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${uniqueSequenceCounter}`;
+};
 
 const safeParse = <T,>(key: string, fallback: T): T => {
   try {
@@ -174,7 +181,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.error(e);
     }
-    return safeParse('shootflow_bookings', INITIAL_BOOKINGS);
+    const raw = safeParse('shootflow_bookings', INITIAL_BOOKINGS);
+    const seen = new Set<string>();
+    return raw.map((b, idx) => {
+      if (!b.id || seen.has(b.id)) {
+        const uniqueId = generateUniqueId(`bk-migrated-${idx}`);
+        seen.add(uniqueId);
+        return { ...b, id: uniqueId };
+      }
+      seen.add(b.id);
+      return b;
+    });
   });
   const [deliverables, setDeliverables] = useState<Deliverable[]>(() => {
     const key = 'shootflow_has_been_reset_clean';
@@ -186,7 +203,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.error(e);
     }
     const raw = safeParse('shootflow_deliverables', INITIAL_DELIVERABLES);
-    return raw.filter(d => d.id !== 'del-delivered-demo' && d.name !== 'Sunset Cinematic Portraiture Suite');
+    const filtered = raw
+      .filter(d => d.id !== 'del-delivered-demo' && d.name !== 'Sunset Cinematic Portraiture Suite')
+      .map(d => {
+        // Clean up legacy verbose or test titles
+        let cleanedName = d.name;
+        if (cleanedName.includes('MBS Luxury') || cleanedName.includes('Wedding Highlights')) {
+          cleanedName = 'Wedding Highlight Reel';
+        } else if (cleanedName.includes('Luxury Product') || cleanedName.includes('Lookbook')) {
+          cleanedName = 'Product Shoot Gallery';
+        } else if (cleanedName.includes('Sunset Portraiture')) {
+          cleanedName = 'Portraiture Gallery';
+        } else if (cleanedName.includes('Corporate Highlight')) {
+          cleanedName = 'Corporate Event Gallery';
+        }
+        return {
+          ...d,
+          name: cleanedName
+        };
+      });
+    const seen = new Set<string>();
+    return filtered.map((d, idx) => {
+      if (!d.id || seen.has(d.id)) {
+        const uniqueId = generateUniqueId(`del-migrated-${idx}`);
+        seen.add(uniqueId);
+        return { ...d, id: uniqueId };
+      }
+      seen.add(d.id);
+      return d;
+    });
   });
   const [clients, setClients] = useState<ClientProfile[]>(() => {
     const raw = safeParse('shootflow_clients', INITIAL_CLIENTS);
@@ -206,7 +251,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.error(e);
     }
-    return safeParse('shootflow_notifications', INITIAL_NOTIFICATIONS);
+    const raw = safeParse('shootflow_notifications', INITIAL_NOTIFICATIONS);
+    const seen = new Set<string>();
+    return raw.map((n, idx) => {
+      if (!n.id || seen.has(n.id)) {
+        const uniqueId = generateUniqueId(`notif-migrated-${idx}`);
+        seen.add(uniqueId);
+        return { ...n, id: uniqueId };
+      }
+      seen.add(n.id);
+      return n;
+    });
   });
   const [settings, setSettings] = useState<PhotographerSettings>(() => {
     return safeParse('shootflow_settings', INITIAL_SETTINGS);
@@ -408,7 +463,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addNotification = (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => {
     const newNotif: AppNotification = {
       ...notif,
-      id: 'notif-' + Date.now(),
+      id: generateUniqueId('notif'),
       timestamp: 'Just now',
       read: false
     };
@@ -416,7 +471,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const createBooking = (bookingData: Omit<Booking, 'id' | 'createdAt' | 'status' | 'pipelineStage'> & { status?: BookingStatus; pipelineStage?: PipelineStage }) => {
-    const newId = 'bk-' + (bookings.length + 1) + '-' + Date.now().toString().slice(-4);
+    const newId = generateUniqueId('bk');
     const resolvedStatus = bookingData.status || (role === 'PHOTOGRAPHER' ? 'Confirmed' : 'Pending');
     const resolvedPipeline = bookingData.pipelineStage || 'Booked';
     
@@ -536,7 +591,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           // Find corresponding booking to get details
           const b = bookings.find(x => x.id === bookingId);
           if (b) {
-            const newId = 'del-' + (prev.length + 1) + '-' + Date.now().toString().slice(-4);
+            const newId = generateUniqueId('del');
             const autoDel: Deliverable = {
               id: newId,
               bookingId: b.id,
@@ -587,7 +642,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const createDeliverable = (delData: Omit<Deliverable, 'id' | 'lastUpdated'>) => {
-    const newId = 'del-' + (deliverables.length + 1) + '-' + Date.now().toString().slice(-4);
+    const newId = generateUniqueId('del');
     const newDel: Deliverable = {
       ...delData,
       id: newId,
@@ -832,6 +887,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  const clearAllNotifications = () => {
+    setNotifications(prev =>
+      prev.filter(n => {
+        if (n.recipientRole !== role) return true;
+        if (role === 'CLIENT' && n.recipientEmail && n.recipientEmail !== userEmail) return true;
+        return false;
+      })
+    );
+  };
+
   const updateSettings = (newSettings: Partial<PhotographerSettings>) => {
     setSettings(prev => ({ ...prev, ...newSettings }));
   };
@@ -971,6 +1036,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addNotification,
         markNotificationRead,
         markAllNotificationsRead,
+        clearAllNotifications,
 
         updateSettings,
         updatePhotographerProfile,

@@ -8,7 +8,7 @@ interface NotificationsDrawerProps {
 }
 
 export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({ isOpen, onClose }) => {
-  const { notifications, role, userEmail, markNotificationRead, markAllNotificationsRead, setPhotographerTab, setClientTab } = useApp();
+  const { notifications, role, userEmail, markNotificationRead, markAllNotificationsRead, clearAllNotifications, setPhotographerTab, setClientTab } = useApp();
 
   if (!isOpen) return null;
 
@@ -50,7 +50,7 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({ isOpen
               </div>
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Notifications</h3>
-                <div className="flex items-center gap-2 mt-0.5">
+                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                   <p className="text-xs text-slate-500">
                     {unreadCount > 0 ? `${unreadCount} unread update${unreadCount > 1 ? 's' : ''}` : 'All caught up!'}
                   </p>
@@ -65,12 +65,23 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({ isOpen
                       </button>
                     </>
                   )}
+                  {filteredNotifs.length > 0 && (
+                    <>
+                      <span className="w-1 h-1 rounded-full bg-slate-300" />
+                      <button
+                        onClick={clearAllNotifications}
+                        className="text-xs font-bold text-rose-500 hover:text-rose-700 hover:underline cursor-pointer"
+                      >
+                        Clear all
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -87,9 +98,9 @@ export const NotificationsDrawer: React.FC<NotificationsDrawerProps> = ({ isOpen
                 <p className="text-xs text-slate-400">Activity on bookings and deliverables will appear here.</p>
               </div>
             ) : (
-              filteredNotifs.map(n => (
+              filteredNotifs.map((n, index) => (
                 <div
-                  key={n.id}
+                  key={`${n.id || 'notif'}-${index}`}
                   onClick={() => handleNotifClick(n)}
                   className={`p-4 rounded-xl transition-all cursor-pointer flex gap-3 ${
                     n.read ? 'hover:bg-slate-50 bg-white' : 'bg-emerald-50/40 border border-emerald-100/80 hover:bg-emerald-50/70'

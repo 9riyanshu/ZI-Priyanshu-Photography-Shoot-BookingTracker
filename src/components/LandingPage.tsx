@@ -66,7 +66,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             </button>
           </div>
 
-          <nav className="hidden md:flex items-center justify-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
+          <nav className="hidden lg:flex items-center justify-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
             <button
               onClick={() => scrollToSection('hero', 'home')}
               className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all duration-200 border ${

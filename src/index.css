@@ -373,3 +373,18 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   background: #64748b;
 }
 
+/* 10-second banner slideshow progress bar animation */
+@keyframes progressBar10s {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-progress-10s {
+  animation: progressBar10s 10s linear infinite;
+}
+
+

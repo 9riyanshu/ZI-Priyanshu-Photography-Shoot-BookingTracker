@@ -73,7 +73,7 @@ export const PhotographerNav: React.FC = () => {
           <div className="flex items-center justify-between min-h-[5.5rem] py-3">
             
             {/* Left: Brand Logo */}
-            <div className="flex shrink-0 items-center gap-8">
+            <div className="flex shrink-0 items-center gap-4 lg:gap-8">
               <button 
                 onClick={() => handleTabClick('dashboard')} 
                 className="focus:outline-none text-left flex items-center group"
@@ -84,14 +84,14 @@ export const PhotographerNav: React.FC = () => {
 
             {/* Desktop Nav Items - Centered in remaining space */}
             <div className="hidden lg:flex flex-1 justify-center min-w-0 px-2 lg:px-4">
-              <nav className="flex items-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
+              <nav className="flex items-center gap-1 lg:gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
                 {primaryNavItems.map(item => {
                   const isActive = photographerTab === item.tab;
                   return (
                     <button
                       key={item.tab}
                       onClick={() => handleTabClick(item.tab)}
-                      className={`px-3 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 border ${
+                      className={`px-2.5 lg:px-3 py-1.5 rounded-xl text-xs lg:text-sm font-semibold transition-all flex items-center gap-1.5 border whitespace-nowrap ${
                         isActive
                           ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
                           : 'border-transparent nav-item-inactive'
@@ -107,7 +107,7 @@ export const PhotographerNav: React.FC = () => {
                 <div className="relative" ref={clientsDropdownRef}>
                   <button
                     onClick={() => setIsClientsDropdownOpen(!isClientsDropdownOpen)}
-                    className={`px-3 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 border ${
+                    className={`px-2.5 lg:px-3 py-1.5 rounded-xl text-xs lg:text-sm font-semibold transition-all flex items-center gap-1.5 border whitespace-nowrap ${
                       isClientsActive
                         ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
                         : 'border-transparent nav-item-inactive'
@@ -192,7 +192,7 @@ export const PhotographerNav: React.FC = () => {
                       <User className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                     </div>
                   )}
-                  <div className="hidden sm:flex flex-col text-left">
+                  <div className="hidden xl:flex flex-col text-left">
                     <span className="text-xs font-bold text-slate-900 leading-tight">{userName || 'Alex Morgan'}</span>
                     <span className="text-[10px] text-emerald-700 font-semibold uppercase tracking-wider">Photographer</span>
                   </div>

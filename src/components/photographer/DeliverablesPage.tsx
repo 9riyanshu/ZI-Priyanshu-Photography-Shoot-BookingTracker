@@ -176,7 +176,7 @@ export const DeliverablesPage: React.FC = () => {
       </div>
 
       {/* Filter and Search */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         
         <div className="flex flex-wrap items-center gap-1.5">
           {(['All', 'Overdue', 'In Progress', 'Ready for Review', 'Changes Requested', 'Approved', 'Delivered'] as const).map(st => {
@@ -190,13 +190,13 @@ export const DeliverablesPage: React.FC = () => {
                   filter === st
                     ? isOverdueTab
                       ? 'bg-rose-600 text-white shadow-2xs'
-                      : 'bg-slate-900 text-white shadow-2xs'
+                      : 'bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-900'
                     : isOverdueTab
                     ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700'
                 }`}
               >
-                {st}
+                <span>{st}</span>
                 {isOverdueTab && overdueCount > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-extrabold">
                     {overdueCount}
@@ -214,7 +214,7 @@ export const DeliverablesPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search deliverables..."
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:ring-2 focus:ring-[#16B296]"
+            className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-[#16B296] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs"
           />
         </div>
 

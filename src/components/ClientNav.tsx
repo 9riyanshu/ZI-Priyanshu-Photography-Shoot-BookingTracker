@@ -65,22 +65,22 @@ export const ClientNav: React.FC = () => {
           <div className="flex items-center justify-between min-h-[5.5rem] py-3">
             
             {/* Left: Brand Logo */}
-            <div className="flex shrink-0 items-center gap-8">
+            <div className="flex shrink-0 items-center gap-4 lg:gap-8">
               <button onClick={() => handleTabClick('dashboard')} className="focus:outline-none flex items-center">
                 <Logo />
               </button>
             </div>
 
-            {/* Desktop Nav - Centered in remaining space */}
-            <div className="hidden md:flex flex-1 justify-center min-w-0 px-2 lg:px-4">
-              <nav className="flex items-center gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
+            {/* Desktop Nav - Centered in remaining space on desktop/large screens */}
+            <div className="hidden lg:flex flex-1 justify-center min-w-0 px-2 lg:px-4">
+              <nav className="flex items-center gap-1 lg:gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
                 {navItems.map(item => {
                   const isActive = clientTab === item.tab;
                   return (
                     <button
                       key={item.tab}
                       onClick={() => handleTabClick(item.tab)}
-                      className={`px-3 py-1.5 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 border ${
+                      className={`px-2.5 lg:px-3 py-1.5 rounded-xl text-xs lg:text-sm font-semibold transition-all flex items-center gap-1.5 border whitespace-nowrap ${
                         isActive
                           ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
                           : 'border-transparent nav-item-inactive'
@@ -95,14 +95,14 @@ export const ClientNav: React.FC = () => {
             </div>
 
             {/* Right Controls */}
-            <div className="flex shrink-0 justify-end items-center gap-2">
+            <div className="flex shrink-0 justify-end items-center gap-1.5 sm:gap-2">
               
               {/* Dark/Light mode switch */}
               <ThemeToggle />
 
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
                 title="Search my bookings & deliverables"
               >
                 <Search className="w-5 h-5" />
@@ -110,7 +110,7 @@ export const ClientNav: React.FC = () => {
 
               <button
                 onClick={() => setIsNotifOpen(true)}
-                className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors relative"
+                className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors relative"
                 title="Notifications"
               >
                 <Bell className="w-5 h-5" />
@@ -123,7 +123,7 @@ export const ClientNav: React.FC = () => {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-                  className="flex items-center gap-2.5 p-1.5 pr-3 rounded-full hover:bg-slate-100 transition-colors border border-slate-200/80 bg-slate-50/50"
+                  className="flex items-center gap-2 p-1.5 pr-2.5 sm:pr-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50"
                 >
                   {clientAvatar ? (
                     <img
@@ -136,9 +136,9 @@ export const ClientNav: React.FC = () => {
                       <User className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                     </div>
                   )}
-                  <div className="hidden sm:flex flex-col text-left">
-                    <span className="text-xs font-bold text-slate-900 leading-tight">{userName || 'Sarah Tan'}</span>
-                    <span className="text-[10px] text-slate-500 font-medium">Client Portal</span>
+                  <div className="hidden xl:flex flex-col text-left">
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">{userName || 'Sarah Tan'}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Client Portal</span>
                   </div>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                 </button>
@@ -190,10 +190,11 @@ export const ClientNav: React.FC = () => {
                 )}
               </div>
 
-              {/* Mobile toggle */}
+              {/* Mobile & Tablet menu toggle */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100"
+                className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                aria-label="Toggle Navigation Menu"
               >
                 {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
@@ -203,30 +204,30 @@ export const ClientNav: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile menu */}
+        {/* Mobile & Tablet dropdown menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-6 space-y-1">
+          <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-6 space-y-1 shadow-lg">
             {navItems.map(item => (
               <button
                 key={item.tab}
                 onClick={() => handleTabClick(item.tab)}
-                className={`w-full px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-3 ${
+                className={`w-full px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors ${
                   clientTab === item.tab
-                    ? 'bg-emerald-50 text-[#118C76]'
-                    : 'text-slate-600 hover:bg-slate-50'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-[#118C76] dark:text-emerald-400'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                 }`}
               >
                 {item.icon}
                 {item.label}
               </button>
             ))}
-            <div className="pt-4 border-t border-slate-100 px-2">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 px-2">
               <button
                 onClick={() => {
                   setIsMobileMenuOpen(false);
                   logout();
                 }}
-                className="text-xs font-semibold text-rose-600 flex items-center gap-1.5"
+                className="text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 py-1"
               >
                 <LogOut className="w-4 h-4" />
                 Sign Out

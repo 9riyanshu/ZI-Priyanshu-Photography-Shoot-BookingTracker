@@ -15,9 +15,114 @@ export const INITIAL_PHOTOGRAPHERS: PhotographerAccount[] = [
   }
 ];
 
-export const INITIAL_BOOKINGS: Booking[] = [];
+export const INITIAL_BOOKINGS: Booking[] = [
+  {
+    id: 'bk-101',
+    clientName: 'Sarah Tan',
+    clientEmail: 'client@shootflow.com',
+    shootType: 'Corporate',
+    date: '2026-08-20',
+    startTime: '10:00 AM',
+    endTime: '02:00 PM',
+    location: 'Marina Bay Financial Centre, Tower 2',
+    packageType: 'Standard',
+    notes: 'Executive leadership team shoot & video reel.',
+    status: 'Confirmed',
+    pipelineStage: 'Ready for Review',
+    createdAt: '2026-08-01',
+    amountSGD: 1800,
+    photographerId: 'ph-1',
+    photographerName: 'Alex Morgan'
+  },
+  {
+    id: 'bk-102',
+    clientName: 'Sarah Tan',
+    clientEmail: 'client@shootflow.com',
+    shootType: 'Product',
+    date: '2026-08-25',
+    startTime: '01:00 PM',
+    endTime: '05:00 PM',
+    location: 'Zimozi Studio Studio 3',
+    packageType: 'Premium',
+    notes: 'E-commerce luxury watch lookbook flatlays.',
+    status: 'Confirmed',
+    pipelineStage: 'Ready for Review',
+    createdAt: '2026-08-05',
+    amountSGD: 3800,
+    photographerId: 'ph-1',
+    photographerName: 'Alex Morgan'
+  },
+  {
+    id: 'bk-103',
+    clientName: 'Sarah Tan',
+    clientEmail: 'client@shootflow.com',
+    shootType: 'Portrait',
+    date: '2026-08-28',
+    startTime: '04:00 PM',
+    endTime: '07:00 PM',
+    location: 'Gardens by the Bay',
+    packageType: 'Basic',
+    notes: 'Golden hour personal brand portraits.',
+    status: 'Confirmed',
+    pipelineStage: 'Ready for Review',
+    createdAt: '2026-08-10',
+    amountSGD: 850,
+    photographerId: 'ph-1',
+    photographerName: 'Alex Morgan'
+  }
+];
 
-export const INITIAL_DELIVERABLES: Deliverable[] = [];
+export const INITIAL_DELIVERABLES: Deliverable[] = [
+  {
+    id: 'del-101',
+    bookingId: 'bk-101',
+    name: 'Corporate Highlight Reel',
+    clientName: 'Sarah Tan',
+    clientEmail: 'client@shootflow.com',
+    shootDate: '2026-08-20',
+    dueDate: '2026-09-03',
+    status: 'Ready for Review',
+    description: '142 color-graded photo previews & 4K video teaser of the corporate leadership summit. Review the gallery, request changes, or approve for final delivery.',
+    previewCount: 142,
+    lastUpdated: '2026-08-21',
+    reviewFiles: [
+      { name: 'Corporate_Highlights_Preview_01.jpg', size: '4.2 MB', type: 'image', url: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&q=80&w=600' },
+      { name: 'Corporate_Highlights_Preview_02.jpg', size: '3.8 MB', type: 'image', url: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&q=80&w=600' }
+    ]
+  },
+  {
+    id: 'del-102',
+    bookingId: 'bk-102',
+    name: 'Luxury Product Lookbook Gallery',
+    clientName: 'Sarah Tan',
+    clientEmail: 'client@shootflow.com',
+    shootDate: '2026-08-25',
+    dueDate: '2026-09-08',
+    status: 'Ready for Review',
+    description: '85 studio lighting macro exports & retouched watch previews ready for marketing sign-off.',
+    previewCount: 85,
+    lastUpdated: '2026-08-26',
+    reviewFiles: [
+      { name: 'Product_Macro_Watch_01.jpg', size: '5.1 MB', type: 'image', url: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=600' }
+    ]
+  },
+  {
+    id: 'del-103',
+    bookingId: 'bk-103',
+    name: 'Sunset Portraiture Suite',
+    clientName: 'Sarah Tan',
+    clientEmail: 'client@shootflow.com',
+    shootDate: '2026-08-28',
+    dueDate: '2026-09-11',
+    status: 'Ready for Review',
+    description: '60 outdoor natural light portrait selections with signature warm tone color grading.',
+    previewCount: 60,
+    lastUpdated: '2026-08-29',
+    reviewFiles: [
+      { name: 'Sunset_Portrait_01.jpg', size: '4.8 MB', type: 'image', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600' }
+    ]
+  }
+];
 
 export const INITIAL_CLIENTS: ClientProfile[] = [
   {

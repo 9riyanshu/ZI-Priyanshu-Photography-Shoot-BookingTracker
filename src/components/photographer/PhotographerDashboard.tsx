@@ -441,31 +441,31 @@ export const PhotographerDashboard: React.FC = () => {
         {/* KPI 1: Upcoming Shoots - GREEN GLASS */}
         <div
           onClick={() => setPhotographerTab('bookings')}
-          className="bg-emerald-300/40 dark:bg-emerald-300/50 border border-emerald-400/60 dark:border-emerald-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
+          className="bg-emerald-300/40 dark:bg-emerald-300/50 border border-emerald-400/60 dark:border-emerald-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer text-slate-950"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider kpi-card-black-text">Upcoming Shoots</span>
+            <span className="text-xs font-black uppercase tracking-wider text-black kpi-card-black-text">Upcoming Shoots</span>
             <div className="p-1.5 rounded-lg bg-emerald-600 text-white shadow-2xs">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-black kpi-card-black-text">{confirmedShoots.length < 10 ? `0${confirmedShoots.length}` : confirmedShoots.length}</div>
-          <p className="text-[11px] font-bold mt-1 kpi-card-black-text">Confirmed on schedule</p>
+          <div className="text-3xl font-black text-black kpi-card-black-text">{confirmedShoots.length < 10 ? `0${confirmedShoots.length}` : confirmedShoots.length}</div>
+          <p className="text-[11px] font-extrabold mt-1 text-black kpi-card-black-text">Confirmed on schedule</p>
         </div>
 
         {/* KPI 2: Booking Requests - CYAN GLASS */}
         <div
           onClick={() => setPhotographerTab('bookings')}
-          className="bg-cyan-300/40 dark:bg-cyan-300/50 border border-cyan-400/60 dark:border-cyan-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
+          className="bg-cyan-300/40 dark:bg-cyan-300/50 border border-cyan-400/60 dark:border-cyan-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer text-slate-950"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider kpi-card-black-text">Booking Requests</span>
+            <span className="text-xs font-black uppercase tracking-wider text-black kpi-card-black-text">Booking Requests</span>
             <div className="p-1.5 rounded-lg bg-cyan-600 text-white shadow-2xs">
               <UserCheck className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-black kpi-card-black-text">{pendingRequests.length < 10 ? `0${pendingRequests.length}` : pendingRequests.length}</div>
-          <p className="text-[11px] font-bold mt-1 kpi-card-black-text">Awaiting confirmation</p>
+          <div className="text-3xl font-black text-black kpi-card-black-text">{pendingRequests.length < 10 ? `0${pendingRequests.length}` : pendingRequests.length}</div>
+          <p className="text-[11px] font-extrabold mt-1 text-black kpi-card-black-text">Awaiting confirmation</p>
         </div>
 
         {/* KPI 3: Due Soon - YELLOW GLASS */}
@@ -474,16 +474,16 @@ export const PhotographerDashboard: React.FC = () => {
             setDeliverablesFilter('In Progress');
             setPhotographerTab('deliverables');
           }}
-          className="bg-amber-300/40 dark:bg-amber-300/50 border border-amber-400/60 dark:border-amber-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"
+          className="bg-amber-300/40 dark:bg-amber-300/50 border border-amber-400/60 dark:border-amber-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer text-slate-950"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider kpi-card-black-text">Due Soon</span>
+            <span className="text-xs font-black uppercase tracking-wider text-black kpi-card-black-text">Due Soon</span>
             <div className="p-1.5 rounded-lg bg-amber-500 text-white shadow-2xs">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-black kpi-card-black-text">{inProgressDeliverables.length < 10 ? `0${inProgressDeliverables.length}` : inProgressDeliverables.length}</div>
-          <p className="text-[11px] font-bold mt-1 kpi-card-black-text">Deliverables in editing</p>
+          <div className="text-3xl font-black text-black kpi-card-black-text">{inProgressDeliverables.length < 10 ? `0${inProgressDeliverables.length}` : inProgressDeliverables.length}</div>
+          <p className="text-[11px] font-extrabold mt-1 text-black kpi-card-black-text">Deliverables in editing</p>
         </div>
 
         {/* KPI 4: Overdue - RED GLASS */}
@@ -492,18 +492,18 @@ export const PhotographerDashboard: React.FC = () => {
             setDeliverablesFilter('Overdue');
             setPhotographerTab('deliverables');
           }}
-          className="bg-rose-300/40 dark:bg-rose-300/50 border border-rose-400/60 dark:border-rose-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer group"
+          className="bg-rose-300/40 dark:bg-rose-300/50 border border-rose-400/60 dark:border-rose-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer group text-slate-950"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider kpi-card-black-text">Overdue</span>
+            <span className="text-xs font-black uppercase tracking-wider text-black kpi-card-black-text">Overdue</span>
             <div className="p-1.5 rounded-lg bg-rose-600 text-white shadow-2xs group-hover:scale-110 transition-transform">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-black kpi-card-black-text">{overdueDeliverables.length < 10 ? `0${overdueDeliverables.length}` : overdueDeliverables.length}</div>
-          <p className="text-[11px] font-bold mt-1 kpi-card-black-text flex items-center justify-between">
+          <div className="text-3xl font-black text-black kpi-card-black-text">{overdueDeliverables.length < 10 ? `0${overdueDeliverables.length}` : overdueDeliverables.length}</div>
+          <p className="text-[11px] font-extrabold mt-1 text-black kpi-card-black-text flex items-center justify-between">
             <span>Requires edit pass</span>
-            <ArrowRight className="w-3.5 h-3.5 text-rose-700 dark:text-rose-900 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight className="w-3.5 h-3.5 text-black group-hover:translate-x-1 transition-transform" />
           </p>
         </div>
 
@@ -513,16 +513,16 @@ export const PhotographerDashboard: React.FC = () => {
             setDeliverablesFilter('Ready for Review');
             setPhotographerTab('deliverables');
           }}
-          className="bg-blue-300/40 dark:bg-blue-300/50 border border-blue-400/60 dark:border-blue-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg col-span-2 sm:col-span-1 cursor-pointer"
+          className="bg-blue-300/40 dark:bg-blue-300/50 border border-blue-400/60 dark:border-blue-300/60 glass-kpi-card p-5 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-lg col-span-2 sm:col-span-1 cursor-pointer text-slate-950"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider kpi-card-black-text">Pending Approval</span>
+            <span className="text-xs font-black uppercase tracking-wider text-black kpi-card-black-text">Pending Approval</span>
             <div className="p-1.5 rounded-lg bg-blue-600 text-white shadow-2xs">
               <Package className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-3xl font-black kpi-card-black-text">{pendingApprovals.length < 10 ? `0${pendingApprovals.length}` : pendingApprovals.length}</div>
-          <p className="text-[11px] font-bold mt-1 kpi-card-black-text">Awaiting client sign-off</p>
+          <div className="text-3xl font-black text-black kpi-card-black-text">{pendingApprovals.length < 10 ? `0${pendingApprovals.length}` : pendingApprovals.length}</div>
+          <p className="text-[11px] font-extrabold mt-1 text-black kpi-card-black-text">Awaiting client sign-off</p>
         </div>
 
       </div>

@@ -69,36 +69,38 @@ export const PhotographerNav: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between min-h-[5.5rem] py-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-4 xl:px-8">
+          <div className="flex items-center justify-between min-h-[4.5rem] lg:min-h-[4.75rem] xl:min-h-[5.5rem] py-2 lg:py-2.5 xl:py-3 gap-2">
             
             {/* Left: Brand Logo */}
-            <div className="flex shrink-0 items-center gap-4 lg:gap-8">
+            <div className="flex shrink-0 items-center gap-2 lg:gap-3 xl:gap-6">
               <button 
                 onClick={() => handleTabClick('dashboard')} 
                 className="focus:outline-none text-left flex items-center group"
               >
-                <Logo />
+                <Logo size="sm" />
               </button>
             </div>
 
             {/* Desktop Nav Items - Centered in remaining space */}
-            <div className="hidden lg:flex flex-1 justify-center min-w-0 px-2 lg:px-4">
-              <nav className="flex items-center gap-1 lg:gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper">
+            <div className="hidden lg:flex flex-1 justify-center min-w-0 px-1 lg:px-2 xl:px-4">
+              <nav className="flex items-center gap-0.5 lg:gap-1 xl:gap-1.5 p-1 rounded-2xl border shadow-sm backdrop-blur-xs navbar-option-wrapper max-w-full">
                 {primaryNavItems.map(item => {
                   const isActive = photographerTab === item.tab;
                   return (
                     <button
                       key={item.tab}
                       onClick={() => handleTabClick(item.tab)}
-                      className={`px-2.5 lg:px-3 py-1.5 rounded-xl text-xs lg:text-sm font-semibold transition-all flex items-center gap-1.5 border whitespace-nowrap ${
+                      className={`px-2 lg:px-2 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold transition-all flex items-center gap-1 xl:gap-1.5 border whitespace-nowrap ${
                         isActive
                           ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
                           : 'border-transparent nav-item-inactive'
                       }`}
                     >
-                      {item.icon}
-                      {item.label}
+                      <span className="[&>svg]:w-3.5 [&>svg]:h-3.5 xl:[&>svg]:w-4 xl:[&>svg]:h-4 flex items-center">
+                        {item.icon}
+                      </span>
+                      <span>{item.label}</span>
                     </button>
                   );
                 })}
@@ -107,15 +109,17 @@ export const PhotographerNav: React.FC = () => {
                 <div className="relative" ref={clientsDropdownRef}>
                   <button
                     onClick={() => setIsClientsDropdownOpen(!isClientsDropdownOpen)}
-                    className={`px-2.5 lg:px-3 py-1.5 rounded-xl text-xs lg:text-sm font-semibold transition-all flex items-center gap-1.5 border whitespace-nowrap ${
+                    className={`px-2 lg:px-2 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold transition-all flex items-center gap-1 xl:gap-1.5 border whitespace-nowrap ${
                       isClientsActive
                         ? 'bg-[#16b296] text-white border-[#16b296] shadow-2xs'
                         : 'border-transparent nav-item-inactive'
                     }`}
                   >
-                    <Users className="w-4 h-4" />
+                    <span className="[&>svg]:w-3.5 [&>svg]:h-3.5 xl:[&>svg]:w-4 xl:[&>svg]:h-4 flex items-center">
+                      <Users className="w-4 h-4" />
+                    </span>
                     <span>Clients</span>
-                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isClientsDropdownOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-3 h-3 xl:w-3.5 xl:h-3.5 transition-transform duration-200 ${isClientsDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {isClientsDropdownOpen && (
@@ -149,7 +153,7 @@ export const PhotographerNav: React.FC = () => {
             </div>
 
             {/* Right Controls */}
-            <div className="flex shrink-0 justify-end items-center gap-2">
+            <div className="flex shrink-0 justify-end items-center gap-1 sm:gap-1.5 xl:gap-2">
               
               {/* Dark/Light mode switch */}
               <ThemeToggle />

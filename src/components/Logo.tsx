@@ -18,9 +18,9 @@ export const Logo: React.FC<LogoProps> = ({
 
   // Size configurations
   const heightClass =
-    size === 'sm' ? 'h-10 sm:h-12' :
-    size === 'lg' ? 'h-20 sm:h-28' :
-    'h-14 sm:h-20';
+    size === 'sm' ? 'h-9 sm:h-10 lg:h-10 xl:h-12' :
+    size === 'lg' ? 'h-16 sm:h-20 lg:h-24' :
+    'h-10 sm:h-12 lg:h-13 xl:h-16';
 
   // Selected image asset
   const logoSrc = isMono ? monoLogoImg : colorLogoImg;

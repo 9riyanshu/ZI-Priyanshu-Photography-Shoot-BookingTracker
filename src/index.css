@@ -68,10 +68,18 @@ html.dark .navbar-option-wrapper .nav-item-inactive:hover {
   background-color: #f1f5f9 !important;
 }
 
-/* Nav Dropdown Menus (Matches navbar-option-wrapper theme strictly) */
+/* KPI Cards High-Contrast Dark Text */
 .kpi-card-black-text,
-html.dark .kpi-card-black-text {
+html.dark .kpi-card-black-text,
+.glass-kpi-card span.kpi-card-black-text,
+.glass-kpi-card p.kpi-card-black-text,
+.glass-kpi-card div.kpi-card-black-text,
+html.dark .glass-kpi-card span.kpi-card-black-text,
+html.dark .glass-kpi-card p.kpi-card-black-text,
+html.dark .glass-kpi-card div.kpi-card-black-text {
   color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
 }
 
 /* Glassmorphism KPI Cards */

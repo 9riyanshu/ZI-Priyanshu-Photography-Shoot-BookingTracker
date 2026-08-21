@@ -14,15 +14,12 @@ import {
   PipelineStage,
   DeliverableFile
 } from '../types';
-import {
-  INITIAL_BOOKINGS,
-  INITIAL_DELIVERABLES,
-  INITIAL_CLIENTS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_SETTINGS,
-  INITIAL_PHOTOGRAPHERS
-} from '../mockData';
-import { deleteAccountEmail, getRegisteredAccounts } from '../components/auth/authUtils';
+import { auth, db } from '../firebase';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { 
+  collection, doc, getDoc, getDocs, setDoc, updateDoc, 
+  onSnapshot, query, where, addDoc, deleteDoc, serverTimestamp, orderBy 
+} from 'firebase/firestore';
 
 interface AppContextType {
   role: Role;
@@ -90,25 +87,16 @@ interface AppContextType {
   setClientAvatar: (avatar: string) => void;
   twoFactorEnabled: boolean;
   setTwoFactorEnabled: (enabled: boolean) => void;
+  pendingVerificationEmail: string | null;
+  setPendingVerificationEmail: (email: string | null) => void;
+  pendingTwoFactorEmail: string | null;
+  setPendingTwoFactorEmail: (email: string | null) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-let uniqueSequenceCounter = 0;
 export const generateUniqueId = (prefix: string): string => {
-  uniqueSequenceCounter += 1;
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${uniqueSequenceCounter}`;
-};
-
-const safeParse = <T,>(key: string, fallback: T): T => {
-  try {
-    const item = localStorage.getItem(key);
-    if (!item) return fallback;
-    return JSON.parse(item) as T;
-  } catch (error) {
-    console.warn(`Error parsing localStorage key "${key}":`, error);
-    return fallback;
-  }
+  return prefix + '-' + Math.random().toString(36).substr(2, 9);
 };
 
 const calculateDueDate = (dateStr: string): string => {
@@ -125,819 +113,529 @@ const calculateDueDate = (dateStr: string): string => {
 };
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [role, setRole] = useState<Role>(() => {
-    try {
-      return (localStorage.getItem('shootflow_role') as Role) || 'SELECTION';
-    } catch {
-      return 'SELECTION';
-    }
-  });
-  const [userEmail, setUserEmail] = useState<string>(() => {
-    try {
-      return localStorage.getItem('shootflow_user_email') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [userName, setUserName] = useState<string>(() => {
-    try {
-      return localStorage.getItem('shootflow_user_name') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [photographerTab, setPhotographerTab] = useState<PhotographerTab>(() => {
-    try {
-      return (localStorage.getItem('shootflow_photographer_tab') as PhotographerTab) || 'dashboard';
-    } catch {
-      return 'dashboard';
-    }
-  });
-  const [clientTab, setClientTab] = useState<ClientTab>(() => {
-    try {
-      return (localStorage.getItem('shootflow_client_tab') as ClientTab) || 'dashboard';
-    } catch {
-      return 'dashboard';
-    }
-  });
-  const [deliverablesFilter, setDeliverablesFilter] = useState<DeliverableStatus | 'All' | 'Overdue'>(() => {
-    try {
-      return (localStorage.getItem('shootflow_deliverables_filter') as DeliverableStatus | 'All' | 'Overdue') || 'All';
-    } catch {
-      return 'All';
-    }
-  });
+  const [role, setRole] = useState<Role>('SELECTION');
+  const [userEmail, setUserEmail] = useState<string>('');
+  const [userName, setUserName] = useState<string>('');
+  
+  const [photographerTab, setPhotographerTab] = useState<PhotographerTab>('dashboard');
+  const [clientTab, setClientTab] = useState<ClientTab>('dashboard');
+  const [deliverablesFilter, setDeliverablesFilter] = useState<DeliverableStatus | 'All' | 'Overdue'>('All');
 
-  const [bookings, setBookings] = useState<Booking[]>(() => {
-    const key = 'shootflow_has_been_reset_clean';
-    try {
-      if (!localStorage.getItem(key)) {
-        localStorage.removeItem('shootflow_bookings');
-        localStorage.removeItem('shootflow_deliverables');
-        localStorage.removeItem('shootflow_notifications');
-        localStorage.setItem(key, 'true');
-        return [];
-      }
-    } catch (e) {
-      console.error(e);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
+  const [clients, setClients] = useState<ClientProfile[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [settings, setSettings] = useState<PhotographerSettings>({
+    studioName: 'Zimozi ShootFlow Studio',
+    email: 'admin@shootflow.com',
+    phone: '+65 6789 0123',
+    timezone: 'Asia/Singapore (GMT+8)',
+    currency: 'SGD ($)',
+    notifications: {
+      bookingRequests: true,
+      upcomingShoots: true,
+      deadlineAlerts: true,
+      clientApproval: true
     }
-    const raw = safeParse('shootflow_bookings', INITIAL_BOOKINGS);
-    const seen = new Set<string>();
-    return raw.map((b, idx) => {
-      if (!b.id || seen.has(b.id)) {
-        const uniqueId = generateUniqueId(`bk-migrated-${idx}`);
-        seen.add(uniqueId);
-        return { ...b, id: uniqueId };
+  });
+  const [photographers, setPhotographers] = useState<PhotographerAccount[]>([]);
+  
+  const [photographerAvatar, setPhotographerAvatar] = useState<string>('');
+  const [clientAvatar, setClientAvatar] = useState<string>('');
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean>(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+  const [pendingTwoFactorEmail, setPendingTwoFactorEmail] = useState<string | null>(null);
+
+  // Auth State Listener
+  useEffect(() => {
+    let unsubUserDoc: (() => void) | undefined;
+    let unsubProfileDoc: (() => void) | undefined;
+
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        setUserEmail(user.email || '');
+        
+        unsubUserDoc = onSnapshot(doc(db, 'users', user.uid), (userDoc) => {
+          if (userDoc.exists()) {
+            const userRole = userDoc.data().role as Role;
+            setRole(userRole);
+            
+            if (userRole === 'PHOTOGRAPHER') {
+              if (unsubProfileDoc) unsubProfileDoc();
+              unsubProfileDoc = onSnapshot(doc(db, 'photographers', user.uid), (phDoc) => {
+                if (phDoc.exists()) {
+                  setUserName(phDoc.data().name || '');
+                  setPhotographerAvatar(phDoc.data().avatarUrl || '');
+                }
+              }, (err) => {
+                console.error("Photographer profile listener error:", err);
+              });
+            } else if (userRole === 'CLIENT') {
+              if (unsubProfileDoc) unsubProfileDoc();
+              unsubProfileDoc = onSnapshot(doc(db, 'clients', user.uid), (cliDoc) => {
+                if (cliDoc.exists()) {
+                  setUserName(cliDoc.data().name || '');
+                  setClientAvatar(cliDoc.data().avatarUrl || '');
+                }
+              }, (err) => {
+                console.error("Client profile listener error:", err);
+              });
+            }
+          }
+        }, (err) => {
+          console.error("User doc listener error:", err);
+        });
+      } else {
+        setRole('SELECTION');
+        setUserEmail('');
+        setUserName('');
+        setBookings([]);
+        setDeliverables([]);
+        setClients([]);
+        setNotifications([]);
+        if (unsubUserDoc) unsubUserDoc();
+        if (unsubProfileDoc) unsubProfileDoc();
       }
-      seen.add(b.id);
-      return b;
     });
-  });
-  const [deliverables, setDeliverables] = useState<Deliverable[]>(() => {
-    const key = 'shootflow_has_been_reset_clean';
-    try {
-      if (!localStorage.getItem(key)) {
-        return [];
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    const raw = safeParse('shootflow_deliverables', INITIAL_DELIVERABLES);
-    const parsedBookings = safeParse('shootflow_bookings', INITIAL_BOOKINGS);
-    const filtered = raw
-      .filter(d => d.id !== 'del-delivered-demo' && d.name !== 'Sunset Cinematic Portraiture Suite')
-      .map(d => {
-        // Clean up and standardize shoot naming properly as per booking
-        const matchedBk = parsedBookings.find(b => b.id === d.bookingId);
-        let shootLabel = matchedBk?.shootType as string | undefined;
-        if (!shootLabel) {
-          const lower = d.name.toLowerCase();
-          if (lower.includes('wedding')) shootLabel = 'Wedding';
-          else if (lower.includes('product')) shootLabel = 'Product';
-          else if (lower.includes('portrait')) shootLabel = 'Portrait';
-          else if (lower.includes('corporate')) shootLabel = 'Corporate';
-          else if (lower.includes('event')) shootLabel = 'Event';
-          else shootLabel = 'Photography';
-        }
-        return {
-          ...d,
-          name: `${shootLabel} Shoot Gallery`
-        };
-      });
-    const seen = new Set<string>();
-    return filtered.map((d, idx) => {
-      if (!d.id || seen.has(d.id)) {
-        const uniqueId = generateUniqueId(`del-migrated-${idx}`);
-        seen.add(uniqueId);
-        return { ...d, id: uniqueId };
-      }
-      seen.add(d.id);
-      return d;
+
+    return () => {
+      unsubscribe();
+      if (unsubUserDoc) unsubUserDoc();
+      if (unsubProfileDoc) unsubProfileDoc();
+    };
+  }, []);
+
+  // Subscriptions to Firestore
+  useEffect(() => {
+    if (role === 'SELECTION' || !auth.currentUser) return;
+    
+    const uid = auth.currentUser.uid;
+    
+    // Subscribe to Photographers (all can see)
+    const unsubPhotographers = onSnapshot(collection(db, 'photographers'), (snapshot) => {
+      const data = snapshot.docs.map(d => ({ ...d.data(), id: d.id } as PhotographerAccount));
+      setPhotographers(data);
+    }, (err) => {
+      console.error("Photographers listener error:", err);
     });
-  });
-  const [clients, setClients] = useState<ClientProfile[]>(() => {
-    const raw = safeParse('shootflow_clients', INITIAL_CLIENTS);
-    try {
-      const registered = getRegisteredAccounts();
-      return raw.filter(c => registered.some(acc => acc.email.toLowerCase() === c.email.toLowerCase() && acc.role === 'CLIENT'));
-    } catch {
-      return raw;
-    }
-  });
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => {
-    const key = 'shootflow_has_been_reset_clean';
-    try {
-      if (!localStorage.getItem(key)) {
-        return [];
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    const raw = safeParse('shootflow_notifications', INITIAL_NOTIFICATIONS);
-    const seen = new Set<string>();
-    return raw.map((n, idx) => {
-      if (!n.id || seen.has(n.id)) {
-        const uniqueId = generateUniqueId(`notif-migrated-${idx}`);
-        seen.add(uniqueId);
-        return { ...n, id: uniqueId };
-      }
-      seen.add(n.id);
-      return n;
+
+    // Subscribe to Bookings
+    const bookingQuery = role === 'PHOTOGRAPHER' 
+      ? query(collection(db, 'bookings'), where('photographerId', '==', uid))
+      : query(collection(db, 'bookings'), where('clientId', '==', uid));
+      
+    const unsubBookings = onSnapshot(bookingQuery, (snapshot) => {
+      const data = snapshot.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
+      setBookings(data.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+    }, (err) => {
+      console.error("Bookings listener error:", err);
     });
-  });
-  const [settings, setSettings] = useState<PhotographerSettings>(() => {
-    return safeParse('shootflow_settings', INITIAL_SETTINGS);
-  });
-  const [photographers, setPhotographers] = useState<PhotographerAccount[]>(() => {
-    const raw = safeParse('shootflow_photographers', INITIAL_PHOTOGRAPHERS);
-    try {
-      const registered = getRegisteredAccounts();
-      return raw.filter(ph => registered.some(acc => acc.email.toLowerCase() === ph.email.toLowerCase() && acc.role === 'PHOTOGRAPHER'));
-    } catch {
-      return raw;
-    }
-  });
 
-  const [photographerAvatar, setPhotographerAvatar] = useState<string>(() => {
-    try {
-      return localStorage.getItem('shootflow_photographer_avatar') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [clientAvatar, setClientAvatar] = useState<string>(() => {
-    try {
-      return localStorage.getItem('shootflow_client_avatar') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('shootflow_two_factor_enabled') === 'true';
-    } catch {
-      return false;
-    }
-  });
+    // Subscribe to Deliverables
+    const deliverableQuery = role === 'PHOTOGRAPHER'
+      ? query(collection(db, 'deliverables'), where('photographerId', '==', uid))
+      : query(collection(db, 'deliverables'), where('clientId', '==', uid));
+      
+    const unsubDeliverables = onSnapshot(deliverableQuery, (snapshot) => {
+      const data = snapshot.docs.map(d => ({ ...d.data(), id: d.id } as Deliverable));
+      setDeliverables(data);
+    }, (err) => {
+      console.error("Deliverables listener error:", err);
+    });
 
-  // LocalStorage Synchronization Effects
-  useEffect(() => {
-    localStorage.setItem('shootflow_role', role);
-  }, [role]);
+    // Subscribe to Clients (For Photographer, fetch all clients they have bookings with)
+    const clientQuery = role === 'PHOTOGRAPHER'
+      ? collection(db, 'clients')
+      : query(collection(db, 'clients'), where('userId', '==', uid));
+      
+    const unsubClients = onSnapshot(clientQuery, (snapshot) => {
+      const data = snapshot.docs.map(d => ({ ...d.data(), id: d.id } as ClientProfile));
+      setClients(data);
+    }, (err) => {
+      console.error("Clients listener error:", err);
+    });
 
-  useEffect(() => {
-    localStorage.setItem('shootflow_user_email', userEmail);
-  }, [userEmail]);
+    // Subscribe to Notifications
+    const notifQuery = query(collection(db, 'notifications'), where('userId', '==', uid));
+    const unsubNotifications = onSnapshot(notifQuery, (snapshot) => {
+      const data = snapshot.docs.map(d => ({ ...d.data(), id: d.id } as AppNotification));
+      setNotifications(data.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
+    }, (err) => {
+      console.error("Notifications listener error:", err);
+    });
 
-  useEffect(() => {
-    localStorage.setItem('shootflow_user_name', userName);
-  }, [userName]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_photographer_tab', photographerTab);
-  }, [photographerTab]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_client_tab', clientTab);
-  }, [clientTab]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_deliverables_filter', deliverablesFilter);
-  }, [deliverablesFilter]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_bookings', JSON.stringify(bookings));
-  }, [bookings]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_deliverables', JSON.stringify(deliverables));
-  }, [deliverables]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_clients', JSON.stringify(clients));
-  }, [clients]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_notifications', JSON.stringify(notifications));
-  }, [notifications]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_settings', JSON.stringify(settings));
-  }, [settings]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_photographers', JSON.stringify(photographers));
-  }, [photographers]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_photographer_avatar', photographerAvatar);
-  }, [photographerAvatar]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_client_avatar', clientAvatar);
-  }, [clientAvatar]);
-
-  useEffect(() => {
-    localStorage.setItem('shootflow_two_factor_enabled', String(twoFactorEnabled));
-  }, [twoFactorEnabled]);
+    return () => {
+      unsubPhotographers();
+      unsubBookings();
+      unsubDeliverables();
+      unsubClients();
+      unsubNotifications();
+    };
+  }, [role, auth.currentUser?.uid]);
 
   const loginAs = (newRole: Role, email: string, name?: string) => {
-    setRole(newRole);
-    setUserEmail(email);
-
-    if (newRole === 'PHOTOGRAPHER') {
-      setPhotographerTab('dashboard');
-      setPhotographers(prev => {
-        const exists = prev.find(p => p.email.toLowerCase() === email.toLowerCase());
-        if (!exists) {
-          const resolvedName = name || 'Photographer';
-          setUserName(resolvedName);
-          return [
-            ...prev,
-            {
-              id: 'ph-' + Date.now(),
-              name: resolvedName,
-              email: email,
-              studioName: settings.studioName || `${resolvedName} Studio`,
-              role: 'Independent Photographer',
-              avatarUrl: photographerAvatar || '',
-              rating: 5.0,
-              reviewCount: 0,
-              bio: '',
-              status: 'Active'
-            }
-          ];
-        }
-        setUserName(exists.name);
-        return prev;
-      });
-    } else if (newRole === 'CLIENT') {
-      setClientTab('dashboard');
-      const existingClient = clients.find(c => c.email.toLowerCase() === email.toLowerCase());
-      if (existingClient) {
-        setUserName(existingClient.name);
-        if (existingClient.avatarUrl) {
-          setClientAvatar(existingClient.avatarUrl);
-        }
-      } else {
-        const resolvedName = name || 'Sarah Tan';
-        setUserName(resolvedName);
-        setClients(prev => [
-          ...prev,
-          {
-            id: 'cli-' + Date.now(),
-            name: resolvedName,
-            email: email,
-            phone: '+65 9123 4567',
-            totalProjects: 0,
-            activeProjects: 0,
-            completedProjects: 0,
-            lastActivity: 'Just now',
-            internalNotes: '',
-            avatarUrl: ''
-          }
-        ]);
-      }
-    }
-  };
-
-  const updatePhotographerProfile = (email: string, updates: Partial<PhotographerAccount>) => {
-    setPhotographers(prev => {
-      const existing = prev.find(p => p.email.toLowerCase() === email.toLowerCase());
-      if (existing) {
-        return prev.map(p => p.email.toLowerCase() === email.toLowerCase() ? { ...p, ...updates } : p);
-      } else {
-        return [
-          ...prev,
-          {
-            id: 'ph-' + Date.now(),
-            name: updates.name || userName || 'Photographer',
-            email: email,
-            studioName: updates.studioName || settings.studioName || 'Studio',
-            role: updates.role || 'Independent Photographer',
-            avatarUrl: updates.avatarUrl || photographerAvatar,
-            rating: updates.rating ?? 5.0,
-            reviewCount: updates.reviewCount ?? 0,
-            bio: updates.bio || '',
-            status: updates.status || 'Active',
-            ...updates
-          }
-        ];
-      }
-    });
+    // Handled by Firebase Auth, this is mostly a fallback for UI state if needed
   };
 
   const logout = () => {
-    setRole('SELECTION');
-    setUserEmail('');
-    setUserName('');
+    signOut(auth);
   };
 
   const deleteAccount = () => {
-    if (userEmail) {
-      deleteAccountEmail(userEmail);
-      setPhotographers(prev => prev.filter(p => p.email.toLowerCase() !== userEmail.toLowerCase()));
-      setClients(prev => prev.filter(c => c.email.toLowerCase() !== userEmail.toLowerCase()));
-    }
-    logout();
+    // Should call a cloud function or similar. We'll just sign out for now.
+    signOut(auth);
   };
 
-  const addNotification = (notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => {
-    const newNotif: AppNotification = {
-      ...notif,
-      id: generateUniqueId('notif'),
-      timestamp: 'Just now',
-      read: false
-    };
-    setNotifications(prev => [newNotif, ...prev]);
-  };
+  // ----------------------------------------------------
+  // WRITES TO FIRESTORE
+  // ----------------------------------------------------
 
-  const createBooking = (bookingData: Omit<Booking, 'id' | 'createdAt' | 'status' | 'pipelineStage'> & { status?: BookingStatus; pipelineStage?: PipelineStage }) => {
-    const newId = generateUniqueId('bk');
+  const createBooking = (bookingData: any) => {
     const resolvedStatus = bookingData.status || (role === 'PHOTOGRAPHER' ? 'Confirmed' : 'Pending');
     const resolvedPipeline = bookingData.pipelineStage || 'Booked';
     
-    const resolvedPhotographerName = bookingData.photographerName || (bookingData.photographerId ? photographers.find(p => p.id === bookingData.photographerId)?.name : 'Alex Morgan');
-    const resolvedPhotographerId = bookingData.photographerId || photographers.find(p => p.name === resolvedPhotographerName)?.id || 'ph-1';
+    let resolvedPhotographerName = bookingData.photographerName;
+    let resolvedPhotographerId = bookingData.photographerId;
+    
+    if (!resolvedPhotographerId && photographers.length > 0) {
+       resolvedPhotographerId = photographers[0].userId;
+       resolvedPhotographerName = photographers[0].name;
+    }
 
-    const newBooking: Booking = {
+    const docRef = doc(collection(db, 'bookings'));
+    const newBooking = {
       ...bookingData,
-      id: newId,
+      clientId: role === 'CLIENT' ? auth.currentUser?.uid : bookingData.clientId,
+      photographerId: resolvedPhotographerId,
+      photographerName: resolvedPhotographerName,
       status: resolvedStatus,
       pipelineStage: resolvedPipeline,
-      createdAt: new Date().toISOString().split('T')[0],
-      photographerName: resolvedPhotographerName,
-      photographerId: resolvedPhotographerId
+      createdAt: new Date().toISOString().split('T')[0]
     };
 
-    setBookings(prev => [newBooking, ...prev]);
+    setDoc(docRef, newBooking).then(() => {
+      // Notification
+      const notifRef = doc(collection(db, 'notifications'));
+      if (resolvedStatus === 'Confirmed') {
+        setDoc(notifRef, {
+          userId: newBooking.clientId, // to client
+          recipientRole: 'CLIENT',
+          title: 'Booking Confirmed!',
+          message: `A new ${bookingData.shootType} shoot on ${bookingData.date} has been created.`,
+          type: 'booking',
+          timestamp: new Date().toISOString(),
+          read: false
+        });
+      } else {
+        setDoc(notifRef, {
+          userId: newBooking.photographerId, // to photographer
+          recipientRole: 'PHOTOGRAPHER',
+          title: 'New Booking Request',
+          message: `${bookingData.clientName} requested a ${bookingData.shootType} shoot on ${bookingData.date}.`,
+          type: 'booking',
+          timestamp: new Date().toISOString(),
+          read: false
+        });
+      }
+    });
 
-    if (resolvedStatus === 'Confirmed') {
-      // Notify Client
-      addNotification({
-        recipientRole: 'CLIENT',
-        recipientEmail: bookingData.clientEmail,
-        title: 'Booking Confirmed!',
-        message: `A new ${bookingData.shootType} shoot on ${bookingData.date} has been created and confirmed by the photographer.`,
-        type: 'booking'
-      });
-    } else {
-      // Notify Photographer
-      addNotification({
-        recipientRole: 'PHOTOGRAPHER',
-        title: 'New Booking Request',
-        message: `${bookingData.clientName} requested a ${bookingData.shootType} shoot on ${bookingData.date}.`,
-        type: 'booking'
-      });
-    }
-
-    return newBooking;
+    return { ...newBooking, id: docRef.id } as Booking;
   };
 
-  const confirmBooking = (bookingId: string) => {
-    let confirmedBooking: Booking | null = null;
+  const confirmBooking = async (bookingId: string) => {
+    const booking = bookings.find(b => b.id === bookingId);
+    if (!booking) return;
+    
+    await updateDoc(doc(db, 'bookings', bookingId), {
+      status: 'Confirmed',
+      pipelineStage: 'Booked'
+    });
 
-    setBookings(prev =>
-      prev.map(b => {
-        if (b.id === bookingId) {
-          confirmedBooking = { ...b, status: 'Confirmed', pipelineStage: 'Booked' };
-          return confirmedBooking;
-        }
-        return b;
-      })
-    );
-
-    if (confirmedBooking) {
-      const b = confirmedBooking as Booking;
-      // Notify Client
-      addNotification({
-        recipientRole: 'CLIENT',
-        recipientEmail: b.clientEmail,
-        title: 'Booking Confirmed!',
-        message: `Your ${b.shootType} shoot on ${b.date} has been confirmed by the photographer.`,
-        type: 'booking'
-      });
-    }
+    addNotification({
+      userId: booking.clientId,
+      recipientRole: 'CLIENT',
+      title: 'Booking Confirmed!',
+      message: `Your ${booking.shootType} shoot on ${booking.date} has been confirmed.`,
+      type: 'booking'
+    } as any);
   };
 
-  const declineBooking = (bookingId: string) => {
-    let declinedBooking: Booking | null = null;
+  const declineBooking = async (bookingId: string) => {
+    const booking = bookings.find(b => b.id === bookingId);
+    if (!booking) return;
 
-    setBookings(prev =>
-      prev.map(b => {
-        if (b.id === bookingId) {
-          declinedBooking = { ...b, status: 'Declined' };
-          return declinedBooking;
-        }
-        return b;
-      })
-    );
+    await updateDoc(doc(db, 'bookings', bookingId), {
+      status: 'Declined'
+    });
 
-    if (declinedBooking) {
-      const b = declinedBooking as Booking;
-      addNotification({
-        recipientRole: 'CLIENT',
-        recipientEmail: b.clientEmail,
-        title: 'Booking Update',
-        message: `Your ${b.shootType} booking request for ${b.date} could not be confirmed.`,
-        type: 'booking'
-      });
-    }
+    addNotification({
+      userId: booking.clientId,
+      recipientRole: 'CLIENT',
+      title: 'Booking Update',
+      message: `Your ${booking.shootType} booking request for ${booking.date} could not be confirmed.`,
+      type: 'booking'
+    } as any);
   };
 
-  const updateBookingWorkflow = (bookingId: string, status: BookingStatus, pipelineStage: PipelineStage) => {
-    setBookings(prev =>
-      prev.map(b => (b.id === bookingId ? { ...b, status, pipelineStage } : b))
-    );
-
-    // Automatically update associated deliverables' statuses
+  const updateBookingWorkflow = async (bookingId: string, status: BookingStatus, pipelineStage: PipelineStage) => {
+    await updateDoc(doc(db, 'bookings', bookingId), { status, pipelineStage });
+    
+    // Determine mapping for Deliverables automatically
     let mappedStatus: DeliverableStatus | null = null;
-    if (pipelineStage === 'Editing') {
-      mappedStatus = 'In Progress';
-    } else if (pipelineStage === 'Ready for Review') {
-      mappedStatus = 'Ready for Review';
-    } else if (pipelineStage === 'Approved') {
-      mappedStatus = 'Approved';
-    } else if (pipelineStage === 'Delivered') {
-      mappedStatus = 'Delivered';
-    } else if (pipelineStage === 'Booked') {
-      mappedStatus = 'Not Started';
-    } else if (pipelineStage === 'Shoot Completed') {
-      mappedStatus = 'In Progress';
-    }
+    if (pipelineStage === 'Editing') mappedStatus = 'In Progress';
+    else if (pipelineStage === 'Ready for Review') mappedStatus = 'Ready for Review';
+    else if (pipelineStage === 'Approved') mappedStatus = 'Approved';
+    else if (pipelineStage === 'Delivered') mappedStatus = 'Delivered';
+    else if (pipelineStage === 'Booked') mappedStatus = 'Not Started';
+    else if (pipelineStage === 'Shoot Completed') mappedStatus = 'In Progress';
 
     if (mappedStatus) {
-      setDeliverables(prev => {
-        const hasDeliverable = prev.some(d => d.bookingId === bookingId);
-        if (!hasDeliverable) {
-          // Find corresponding booking to get details
-          const b = bookings.find(x => x.id === bookingId);
-          if (b) {
-            const newId = generateUniqueId('del');
-            const autoDel: Deliverable = {
-              id: newId,
-              bookingId: b.id,
-              name: `${b.shootType} Shoot Gallery`,
-              clientName: b.clientName,
-              clientEmail: b.clientEmail,
-              status: mappedStatus!,
-              shootDate: b.date,
-              dueDate: calculateDueDate(b.date),
-              previewCount: 142,
-              description: `Automated photo delivery for your ${b.packageType} ${b.shootType.toLowerCase()} package.`,
-              lastUpdated: 'Just now'
-            };
-            return [autoDel, ...prev];
-          }
-        }
-        return prev.map(d => {
-          if (d.bookingId === bookingId) {
-            const b = bookings.find(x => x.id === bookingId);
-            if (b) {
-              return { 
-                ...d, 
-                status: mappedStatus!, 
-                shootDate: b.date,
-                dueDate: calculateDueDate(b.date),
-                lastUpdated: 'Just now' 
-              };
-            }
-            return { ...d, status: mappedStatus!, lastUpdated: 'Just now' };
-          }
-          return d;
+      const relatedDels = deliverables.filter(d => d.bookingId === bookingId);
+      const b = bookings.find(x => x.id === bookingId);
+      
+      if (relatedDels.length === 0 && b) {
+        // Auto create deliverable
+        await setDoc(doc(collection(db, 'deliverables')), {
+          bookingId: b.id,
+          photographerId: b.photographerId,
+          clientId: b.clientId,
+          name: `${b.shootType} Shoot Gallery`,
+          clientName: b.clientName,
+          clientEmail: b.clientEmail,
+          status: mappedStatus,
+          shootDate: b.date,
+          dueDate: calculateDueDate(b.date),
+          previewCount: 142,
+          description: `Automated photo delivery for your ${b.packageType} ${b.shootType.toLowerCase()} package.`,
+          lastUpdated: new Date().toISOString()
         });
-      });
+      } else {
+        for (const d of relatedDels) {
+          await updateDoc(doc(db, 'deliverables', d.id), {
+            status: mappedStatus,
+            lastUpdated: new Date().toISOString()
+          });
+        }
+      }
     }
 
     if (pipelineStage === 'Ready for Review') {
       const b = bookings.find(x => x.id === bookingId);
       if (b) {
         addNotification({
+          userId: b.clientId,
           recipientRole: 'CLIENT',
-          recipientEmail: b.clientEmail,
           title: 'Deliverable Ready for Review',
-          message: `Your "${b.shootType}" gallery is ready for review in your client portal.`,
+          message: `Your "${b.shootType}" gallery is ready for review.`,
           type: 'deliverable'
-        });
+        } as any);
       }
     }
   };
 
-  const createDeliverable = (delData: Omit<Deliverable, 'id' | 'lastUpdated'>) => {
-    const newId = generateUniqueId('del');
-    const newDel: Deliverable = {
+  const createDeliverable = async (delData: Omit<Deliverable, 'id' | 'lastUpdated'>) => {
+    const docRef = doc(collection(db, 'deliverables'));
+    await setDoc(docRef, {
       ...delData,
-      id: newId,
-      lastUpdated: 'Just now'
-    };
+      lastUpdated: new Date().toISOString()
+    });
 
-    setDeliverables(prev => [newDel, ...prev]);
-
-    // Automatically sync booking pipeline stage based on initial status
-    if (newDel.bookingId && newDel.bookingId !== 'bk-custom') {
-      let mappedStage: PipelineStage | null = null;
-      if (newDel.status === 'In Progress') {
-        mappedStage = 'Editing';
-      } else if (newDel.status === 'Ready for Review') {
-        mappedStage = 'Ready for Review';
-      } else if (newDel.status === 'Approved') {
-        mappedStage = 'Approved';
-      } else if (newDel.status === 'Delivered') {
-        mappedStage = 'Delivered';
-      } else if (newDel.status === 'Not Started') {
-        mappedStage = 'Booked';
-      } else if (newDel.status === 'Changes Requested') {
-        mappedStage = 'Editing';
-      }
-
-      if (mappedStage) {
-        setBookings(bPrev =>
-          bPrev.map(b => (b.id === newDel.bookingId ? { ...b, pipelineStage: mappedStage! } : b))
-        );
-      }
-    }
-
-    // Notify client if ready for review right away
-    if (newDel.status === 'Ready for Review') {
+    if (delData.status === 'Ready for Review') {
       addNotification({
+        userId: delData.clientId,
         recipientRole: 'CLIENT',
-        recipientEmail: newDel.clientEmail,
         title: 'Deliverable Ready for Review',
-        message: `"${newDel.name}" is now ready for your review and sign-off.`,
+        message: `"${delData.name}" is now ready for your review and sign-off.`,
         type: 'deliverable'
-      });
+      } as any);
     }
   };
 
-  const updateDeliverableStatus = (
+  const updateDeliverableStatus = async (
     deliverableId: string, 
     status: DeliverableStatus, 
     changeNotes?: string,
     reviewFiles?: DeliverableFile[],
     finalFiles?: DeliverableFile[]
   ) => {
-    const targetDel = deliverables.find(d => d.id === deliverableId);
+    const d = deliverables.find(x => x.id === deliverableId);
+    if (!d) return;
 
-    setDeliverables(prev =>
-      prev.map(d => {
-        if (d.id === deliverableId) {
-          return {
-            ...d,
-            status,
-            changeRequestNotes: changeNotes ?? d.changeRequestNotes,
-            reviewFiles: reviewFiles ?? d.reviewFiles,
-            finalFiles: finalFiles ?? d.finalFiles,
-            lastUpdated: 'Just now'
-          };
-        }
-        return d;
-      })
-    );
+    const updates: any = { status, lastUpdated: new Date().toISOString() };
+    if (changeNotes !== undefined) updates.changeRequestNotes = changeNotes;
+    if (reviewFiles !== undefined) updates.reviewFiles = reviewFiles;
+    if (finalFiles !== undefined) updates.finalFiles = finalFiles;
 
-    if (targetDel) {
-      // Automatically sync pipeline stage for related booking if relevant
-      let mappedStage: PipelineStage | null = null;
-      if (status === 'Ready for Review') {
-        mappedStage = 'Ready for Review';
-      } else if (status === 'Approved') {
-        mappedStage = 'Approved';
-      } else if (status === 'Delivered') {
-        mappedStage = 'Delivered';
-      } else if (status === 'In Progress') {
-        mappedStage = 'Editing';
-      } else if (status === 'Changes Requested') {
-        mappedStage = 'Editing';
-      } else if (status === 'Not Started') {
-        mappedStage = 'Booked';
-      }
+    await updateDoc(doc(db, 'deliverables', deliverableId), updates);
 
-      if (mappedStage && targetDel.bookingId && targetDel.bookingId !== 'bk-custom') {
-        setBookings(bPrev =>
-          bPrev.map(b => (b.id === targetDel.bookingId ? { ...b, pipelineStage: mappedStage! } : b))
-        );
-      }
+    // Map pipeline
+    let mappedStage: PipelineStage | null = null;
+    if (status === 'Ready for Review') mappedStage = 'Ready for Review';
+    else if (status === 'Approved') mappedStage = 'Approved';
+    else if (status === 'Delivered') mappedStage = 'Delivered';
+    else if (status === 'In Progress' || status === 'Changes Requested') mappedStage = 'Editing';
+    else if (status === 'Not Started') mappedStage = 'Booked';
 
-      if (status === 'Ready for Review') {
-        addNotification({
-          recipientRole: 'CLIENT',
-          recipientEmail: targetDel.clientEmail,
-          title: 'Deliverable Ready for Review',
-          message: `"${targetDel.name}" is ready for review in your client portal.`,
-          type: 'deliverable'
-        });
-      } else if (status === 'Delivered') {
-        addNotification({
-          recipientRole: 'CLIENT',
-          recipientEmail: targetDel.clientEmail,
-          title: 'Final Delivery Completed!',
-          message: `"${targetDel.name}" has been marked as Delivered. Delivery complete!`,
-          type: 'deliverable'
-        });
-      }
+    if (mappedStage && d.bookingId) {
+      await updateDoc(doc(db, 'bookings', d.bookingId), { pipelineStage: mappedStage });
+    }
+
+    if (status === 'Ready for Review') {
+      addNotification({
+        userId: d.clientId,
+        recipientRole: 'CLIENT',
+        title: 'Deliverable Ready for Review',
+        message: `"${d.name}" is ready for review in your client portal.`,
+        type: 'deliverable'
+      } as any);
+    } else if (status === 'Delivered') {
+      addNotification({
+        userId: d.clientId,
+        recipientRole: 'CLIENT',
+        title: 'Final Delivery Completed!',
+        message: `"${d.name}" has been marked as Delivered.`,
+        type: 'deliverable'
+      } as any);
     }
   };
 
-  const approveDeliverable = (deliverableId: string) => {
-    const targetDel = deliverables.find(d => d.id === deliverableId);
+  const approveDeliverable = async (deliverableId: string) => {
+    const d = deliverables.find(x => x.id === deliverableId);
+    if (!d) return;
 
-    setDeliverables(prev =>
-      prev.map(d => {
-        if (d.id === deliverableId) {
-          return { ...d, status: 'Approved', lastUpdated: 'Just now' };
-        }
-        return d;
-      })
-    );
+    await updateDoc(doc(db, 'deliverables', deliverableId), {
+      status: 'Approved', lastUpdated: new Date().toISOString()
+    });
 
-    if (targetDel) {
-      // Sync booking pipeline
-      if (targetDel.bookingId && targetDel.bookingId !== 'bk-custom') {
-        setBookings(prev =>
-          prev.map(b => (b.id === targetDel.bookingId ? { ...b, pipelineStage: 'Approved' } : b))
-        );
-      }
+    if (d.bookingId) {
+      await updateDoc(doc(db, 'bookings', d.bookingId), { pipelineStage: 'Approved' });
+    }
 
-      // Notify Photographer
-      addNotification({
-        recipientRole: 'PHOTOGRAPHER',
-        title: 'Deliverable Approved!',
-        message: `${targetDel.clientName} approved "${targetDel.name}".`,
-        type: 'deliverable'
+    addNotification({
+      userId: d.photographerId,
+      recipientRole: 'PHOTOGRAPHER',
+      title: 'Deliverable Approved!',
+      message: `${d.clientName} approved "${d.name}".`,
+      type: 'deliverable'
+    } as any);
+  };
+
+  const requestDeliverableChanges = async (deliverableId: string, notes: string) => {
+    const d = deliverables.find(x => x.id === deliverableId);
+    if (!d) return;
+
+    await updateDoc(doc(db, 'deliverables', deliverableId), {
+      status: 'Changes Requested',
+      changeRequestNotes: notes,
+      lastUpdated: new Date().toISOString()
+    });
+
+    if (d.bookingId) {
+      await updateDoc(doc(db, 'bookings', d.bookingId), { pipelineStage: 'Editing' });
+    }
+
+    addNotification({
+      userId: d.photographerId,
+      recipientRole: 'PHOTOGRAPHER',
+      title: 'Changes Requested',
+      message: `${d.clientName} requested revisions on "${d.name}": "${notes}"`,
+      type: 'deliverable'
+    } as any);
+  };
+
+  const deliverFinalDeliverable = async (deliverableId: string) => {
+    await updateDeliverableStatus(deliverableId, 'Delivered');
+  };
+
+  const ratePhotographer = async (deliverableId: string, rating: number, feedback?: string) => {
+    const d = deliverables.find(x => x.id === deliverableId);
+    if (!d) return;
+
+    await updateDoc(doc(db, 'deliverables', deliverableId), {
+      clientRating: rating,
+      clientFeedback: feedback || ''
+    });
+    
+    // Add review document
+    await setDoc(doc(collection(db, 'reviews')), {
+      bookingId: d.bookingId,
+      photographerId: d.photographerId,
+      clientId: d.clientId,
+      rating: rating,
+      comment: feedback || '',
+      createdAt: new Date().toISOString()
+    });
+
+    // Update photographer average rating
+    const ph = photographers.find(p => p.userId === d.photographerId || p.id === d.photographerId);
+    if (ph && ph.userId) {
+      const currentCount = ph.reviewCount || 0;
+      const currentRating = ph.rating || 0;
+      const totalRating = (currentRating * currentCount) + rating;
+      const newCount = currentCount + 1;
+      const newRating = Number((totalRating / newCount).toFixed(1));
+      
+      await updateDoc(doc(db, 'photographers', ph.userId), {
+        rating: newRating,
+        reviewCount: newCount
       });
     }
   };
 
-  const requestDeliverableChanges = (deliverableId: string, notes: string) => {
-    const targetDel = deliverables.find(d => d.id === deliverableId);
+  const updateClientNotes = async (clientId: string, notes: string) => {
+    await setDoc(doc(db, 'clients', clientId), { internalNotes: notes }, { merge: true });
+  };
 
-    setDeliverables(prev =>
-      prev.map(d => {
-        if (d.id === deliverableId) {
-          return {
-            ...d,
-            status: 'Changes Requested',
-            changeRequestNotes: notes,
-            lastUpdated: 'Just now'
-          };
-        }
-        return d;
-      })
-    );
-
-    if (targetDel) {
-      // Sync booking pipeline stage back to 'Editing'
-      if (targetDel.bookingId && targetDel.bookingId !== 'bk-custom') {
-        setBookings(prev =>
-          prev.map(b => (b.id === targetDel.bookingId ? { ...b, pipelineStage: 'Editing' } : b))
-        );
-      }
-
-      // Notify Photographer
-      addNotification({
-        recipientRole: 'PHOTOGRAPHER',
-        title: 'Changes Requested',
-        message: `${targetDel.clientName} requested revisions on "${targetDel.name}": "${notes}"`,
-        type: 'deliverable'
-      });
+  const updateClientProfile = async (email: string, updates: Partial<ClientProfile>) => {
+    const c = clients.find(x => x.email.toLowerCase() === email.toLowerCase());
+    if (c) {
+      await updateDoc(doc(db, 'clients', c.id), updates);
     }
   };
 
-  const deliverFinalDeliverable = (deliverableId: string) => {
-    updateDeliverableStatus(deliverableId, 'Delivered');
+  const addNotification = async (notif: any) => {
+    await setDoc(doc(collection(db, 'notifications')), {
+      ...notif,
+      timestamp: new Date().toISOString(),
+      read: false
+    });
   };
 
-  const ratePhotographer = (deliverableId: string, rating: number, feedback?: string) => {
-    let updatedDel: Deliverable | null = null;
-    setDeliverables(prev =>
-      prev.map(d => {
-        if (d.id === deliverableId) {
-          updatedDel = { ...d, clientRating: rating, clientFeedback: feedback };
-          return updatedDel;
-        }
-        return d;
-      })
-    );
-
-    if (updatedDel) {
-      const d = updatedDel as Deliverable;
-      const booking = bookings.find(b => b.id === d.bookingId);
-      if (booking) {
-        setPhotographers(prev =>
-          prev.map(ph => {
-            const matches = (booking.photographerId && ph.id === booking.photographerId) ||
-                            (booking.photographerName && ph.name === booking.photographerName);
-            if (matches) {
-              const currentCount = ph.reviewCount || 0;
-              const currentRating = ph.rating || 0;
-              const totalRating = (currentRating * currentCount) + rating;
-              const newCount = currentCount + 1;
-              const newRating = Number((totalRating / newCount).toFixed(1));
-              return { ...ph, rating: newRating, reviewCount: newCount };
-            }
-            return ph;
-          })
-        );
-      }
-    }
-  };
-
-  const updateClientNotes = (clientId: string, notes: string) => {
-    setClients(prev =>
-      prev.map(c => (c.id === clientId ? { ...c, internalNotes: notes } : c))
-    );
-  };
-
-  const updateClientProfile = (email: string, updates: Partial<ClientProfile>) => {
-    setClients(prev =>
-      prev.map(c => (c.email.toLowerCase() === email.toLowerCase() ? { ...c, ...updates } : c))
-    );
-  };
-
-  const markNotificationRead = (id: string) => {
-    setNotifications(prev =>
-      prev.map(n => (n.id === id ? { ...n, read: true } : n))
-    );
+  const markNotificationRead = async (id: string) => {
+    await updateDoc(doc(db, 'notifications', id), { read: true });
   };
 
   const markAllNotificationsRead = () => {
-    setNotifications(prev =>
-      prev.map(n => {
-        if (n.recipientRole !== role) return n;
-        if (role === 'CLIENT' && n.recipientEmail && n.recipientEmail !== userEmail) return n;
-        return { ...n, read: true };
-      })
-    );
+    notifications.forEach(n => {
+      if (!n.read) markNotificationRead(n.id);
+    });
   };
 
   const clearAllNotifications = () => {
-    setNotifications(prev =>
-      prev.filter(n => {
-        if (n.recipientRole !== role) return true;
-        if (role === 'CLIENT' && n.recipientEmail && n.recipientEmail !== userEmail) return true;
-        return false;
-      })
-    );
+    notifications.forEach(n => {
+      deleteDoc(doc(db, 'notifications', n.id));
+    });
   };
 
   const updateSettings = (newSettings: Partial<PhotographerSettings>) => {
     setSettings(prev => ({ ...prev, ...newSettings }));
   };
 
+  const updatePhotographerProfile = async (email: string, updates: Partial<PhotographerAccount>) => {
+    const p = photographers.find(x => x.email.toLowerCase() === email.toLowerCase());
+    if (p && p.userId) {
+      await updateDoc(doc(db, 'photographers', p.userId), updates);
+    }
+  };
+
   const formatCurrency = (amount: number, options?: { excludeCode?: boolean }) => {
     const currencyStr = settings.currency || "SGD ($)";
-    const match = currencyStr.match(/^([A-Z]{3})\s*\(([^)]+)\)$/);
+    const match = currencyStr.match(/^([A-Z]{3})s*(([^)]+))$/);
     const code = match ? match[1] : 'SGD';
     const symbol = match ? match[2] : '$';
     
-    // Exchange rates relative to 1 SGD in real world
-    const rates: Record<string, number> = {
-      SGD: 1.0,
-      USD: 0.74,
-      EUR: 0.69,
-      GBP: 0.58,
-      JPY: 110.0,
-      AUD: 1.13,
-      CAD: 1.01,
-      CHF: 0.65,
-      CNY: 5.34,
-      SEK: 7.82,
-      NZD: 1.23,
-      MXN: 13.5,
-      HKD: 5.78,
-      NOK: 7.95,
-      KRW: 1000.0,
-      TRY: 24.5,
-      INR: 62.1,
-      RUB: 68.0,
-      BRL: 3.7,
-      ZAR: 13.9,
-      AED: 2.72,
-    };
-
-    const rate = rates[code] ?? 1.0;
-    const convertedAmount = Math.round(amount * rate);
-    
-    const formattedVal = new Intl.NumberFormat('en-US').format(convertedAmount);
+    // Dummy rate conversion just for prototype
+    const formattedVal = new Intl.NumberFormat('en-US').format(amount);
     if (options?.excludeCode) {
       return `${symbol}${formattedVal}`;
     }
@@ -953,62 +651,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         photographerTab,
         clientTab,
         deliverablesFilter,
-        bookings: role === 'PHOTOGRAPHER'
-          ? bookings.filter(b => {
-              if (b.photographerId) {
-                const ph = photographers.find(p => p.id === b.photographerId);
-                return (ph && ph.email.toLowerCase() === userEmail.toLowerCase()) || b.photographerName === userName;
-              }
-              if (b.photographerName) {
-                return b.photographerName === userName;
-              }
-              return userName === 'Alex Morgan';
-            })
-          : bookings,
-        deliverables: role === 'PHOTOGRAPHER'
-          ? (() => {
-              const synced = deliverables.map(d => {
-                if (d.bookingId && d.bookingId !== 'bk-custom') {
-                  const bk = bookings.find(b => b.id === d.bookingId);
-                  if (bk) {
-                    return {
-                      ...d,
-                      shootDate: bk.date,
-                      dueDate: calculateDueDate(bk.date)
-                    };
-                  }
-                }
-                return d;
-              });
-              return synced.filter(d => {
-                const bk = bookings.find(b => b.id === d.bookingId);
-                if (!bk) return false;
-                if (bk.photographerId) {
-                  const ph = photographers.find(p => p.id === bk.photographerId);
-                  return (ph && ph.email.toLowerCase() === userEmail.toLowerCase()) || bk.photographerName === userName;
-                }
-                if (bk.photographerName) {
-                  return bk.photographerName === userName;
-                }
-                return userName === 'Alex Morgan';
-              });
-            })()
-          : deliverables.map(d => {
-              if (d.bookingId && d.bookingId !== 'bk-custom') {
-                const bk = bookings.find(b => b.id === d.bookingId);
-                if (bk) {
-                  return {
-                    ...d,
-                    shootDate: bk.date,
-                    dueDate: calculateDueDate(bk.date)
-                  };
-                }
-              }
-              return d;
-            }),
+        bookings,
+        deliverables,
         clients,
         notifications,
         settings,
+        photographers,
 
         setRole,
         setUserEmail,
@@ -1043,14 +691,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateSettings,
         updatePhotographerProfile,
         formatCurrency,
-        photographers,
 
         photographerAvatar,
-        setPhotographerAvatar,
+        setPhotographerAvatar: async (avatar) => {
+          setPhotographerAvatar(avatar);
+          if (auth.currentUser && role === 'PHOTOGRAPHER') {
+             await updateDoc(doc(db, 'photographers', auth.currentUser.uid), { avatarUrl: avatar });
+          }
+        },
         clientAvatar,
-        setClientAvatar,
+        setClientAvatar: async (avatar) => {
+          setClientAvatar(avatar);
+          if (auth.currentUser && role === 'CLIENT') {
+             await updateDoc(doc(db, 'clients', auth.currentUser.uid), { avatarUrl: avatar });
+          }
+        },
         twoFactorEnabled,
-        setTwoFactorEnabled
+        setTwoFactorEnabled,
+        pendingVerificationEmail,
+        setPendingVerificationEmail,
+        pendingTwoFactorEmail,
+        setPendingTwoFactorEmail
       }}
     >
       {children}

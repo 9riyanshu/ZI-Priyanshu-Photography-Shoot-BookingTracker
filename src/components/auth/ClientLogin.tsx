@@ -4,11 +4,13 @@ import { Logo } from '../Logo';
 import { Mail, Lock, Eye, EyeOff, User, ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { ForgotPasswordScreen } from './ForgotPasswordScreen';
 import { VerifyEmailScreen } from './VerifyEmailScreen';
-import { SocialAuthModal } from './SocialAuthModal';
+// Removed SocialAuthModal
 import { VerifyTwoFactorScreen } from './VerifyTwoFactorScreen';
-import { isExistingEmail, registerEmail, getUserRoleByEmail } from './authUtils';
 import clientBg from '../../assets/images/auth_client_bg_1786431688874.jpg';
 import { ThemeToggle } from '../ThemeToggle';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, signOut, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth, db } from '../../firebase';
 
 interface ClientLoginProps {
   onBackToRoleSelect: () => void;
@@ -19,7 +21,7 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
   onBackToRoleSelect,
   onSwitchToPhotographerLogin
 }) => {
-  const { loginAs, twoFactorEnabled } = useApp();
+  const { twoFactorEnabled, loginAs, setPendingVerificationEmail, setPendingTwoFactorEmail } = useApp();
   const [isRegistering, setIsRegistering] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [showVerifyEmail, setShowVerifyEmail] = useState(false);
@@ -42,43 +44,100 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
   const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
   const isPasswordValid = isMinLength && hasUpper && hasDigit && hasSpecial;
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     if (!email || !password) {
       setError('Please fill in all required fields.');
       return;
     }
 
-    const registeredRole = getUserRoleByEmail(email);
-    if (!registeredRole) {
-      setError('No account found with this email. Please create an account first.');
-      return;
-    }
+    try {
+      const userCred = await signInWithEmailAndPassword(auth, email, password);
+      const userDoc = await getDoc(doc(db, 'users', userCred.user.uid));
+      
+      if (userDoc.exists() && userDoc.data().role === 'PHOTOGRAPHER') {
+        await signOut(auth);
+        setError('This email belongs to a Photographer account. Please switch to the Photographer tab to sign in.');
+        return;
+      }
+      
+      if (!userDoc.exists()) {
+        await setDoc(doc(db, 'users', userCred.user.uid), {
+          email: userCred.user.email?.toLowerCase(),
+          role: 'CLIENT'
+        });
+        await setDoc(doc(db, 'clients', userCred.user.uid), {
+          userId: userCred.user.uid,
+          name: userCred.user.displayName || email.split('@')[0],
+          email: userCred.user.email?.toLowerCase(),
+          phone: '',
+          totalProjects: 0,
+          activeProjects: 0,
+          completedProjects: 0,
+          lastActivity: new Date().toISOString(),
+          internalNotes: '',
+          avatarUrl: userCred.user.photoURL || ''
+        });
+      }
 
-    if (registeredRole === 'PHOTOGRAPHER') {
-      setError('This email belongs to a Photographer account. Please switch to the Photographer tab to sign in.');
-      return;
-    }
-
-    if (twoFactorEnabled) {
-      setShowTwoFactor(true);
-    } else {
-      const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Client User';
-      loginAs('CLIENT', email, displayName);
+      if (twoFactorEnabled) {
+        setPendingTwoFactorEmail(email);
+      }
+    } catch (err: any) {
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+        setError('Invalid credentials. If this is your first time, please create an account below.');
+      } else {
+        setError(err.message || 'Login failed. Please try again.');
+      }
     }
   };
 
-  const handleGoogleAuth = () => {
+  const handleGoogleAuth = async () => {
     setError('');
-    setSocialProvider('google');
+    const provider = new GoogleAuthProvider();
+    try {
+      const userCred = await signInWithPopup(auth, provider);
+      const userDoc = await getDoc(doc(db, 'users', userCred.user.uid));
+      const targetRole = 'CLIENT';
+      
+      if (userDoc.exists()) {
+        const role = userDoc.data().role;
+        if (role !== targetRole) {
+           await signOut(auth);
+           setError('This email is registered for a different account type. Please switch tabs.');
+           return;
+        }
+      } else {
+        // New user
+        await setDoc(doc(db, 'users', userCred.user.uid), {
+          email: userCred.user.email?.toLowerCase(),
+          role: targetRole
+        });
+        
+        await setDoc(doc(db, 'clients', userCred.user.uid), {
+          userId: userCred.user.uid,
+          name: userCred.user.displayName || 'Client',
+          email: userCred.user.email?.toLowerCase(),
+          phone: '',
+          totalProjects: 0,
+          activeProjects: 0,
+          completedProjects: 0,
+          lastActivity: new Date().toISOString(),
+          internalNotes: '',
+          avatarUrl: userCred.user.photoURL || ''
+        });
+      }
+    } catch (err: any) {
+      if (err.code !== 'auth/popup-closed-by-user') {
+        setError(err.message);
+      }
+    }
   };
 
-  const handleAppleAuth = () => {
-    setError('');
-    setSocialProvider('apple');
-  };
+  const handleAppleAuth = () => { setError('Apple sign in is not configured.'); };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -97,24 +156,53 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
       return;
     }
 
-    const existingRole = getUserRoleByEmail(email);
-    if (existingRole === 'PHOTOGRAPHER') {
-      setError('This email is already registered as a Photographer account. Please switch to the Photographer tab to sign in.');
-      return;
-    }
+    try {
+      // Set pending verification email BEFORE creation to prevent dashboard flashing during auth state change
+      setPendingVerificationEmail(email);
+      const userCred = await createUserWithEmailAndPassword(auth, email, password);
 
-    if (existingRole === 'CLIENT') {
-      setError('An account with this email address already exists. Please sign in instead.');
-      return;
-    }
+      // Immediately send verification email
+      try {
+        await sendEmailVerification(userCred.user);
+      } catch (verifErr) {
+        console.warn("Initial sendEmailVerification error:", verifErr);
+      }
 
-    // Show Verify Email Screen after clicking Create Account
-    setShowVerifyEmail(true);
+      // Write user to firestore
+      await setDoc(doc(db, 'users', userCred.user.uid), {
+        email: email.toLowerCase(),
+        role: 'CLIENT'
+      });
+      await setDoc(doc(db, 'clients', userCred.user.uid), {
+        userId: userCred.user.uid,
+        name: name,
+        email: email.toLowerCase(),
+        phone: '',
+        totalProjects: 0,
+        activeProjects: 0,
+        completedProjects: 0,
+        lastActivity: new Date().toISOString(),
+        internalNotes: '',
+        avatarUrl: ''
+      });
+    } catch (err: any) {
+      setPendingVerificationEmail(null);
+      if (err.code === 'auth/email-already-in-use') {
+        setError('An account with this email address already exists.');
+      } else {
+        setError(err.message);
+      }
+    }
   };
 
-  const handleCompleteVerification = () => {
-    registerEmail(email, 'CLIENT');
-    loginAs('CLIENT', email, name);
+  const handleCompleteVerification = async () => {
+    try {
+      // Re-authenticate seamlessly to transition to dashboard
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+      console.error("Auto sign-in failed", err);
+    }
+    setShowVerifyEmail(false);
   };
 
   if (showTwoFactor) {
@@ -122,11 +210,11 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
       <VerifyTwoFactorScreen
         email={email}
         onConfirmVerification={() => {
-          const displayName = email.includes('@') && email.split('@')[0] ? email.split('@')[0] : 'Client User';
-          loginAs('CLIENT', email, displayName);
+          setShowTwoFactor(false);
         }}
         onBackToLogin={() => {
           setShowTwoFactor(false);
+          signOut(auth);
         }}
       />
     );
@@ -163,10 +251,10 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
       />
       <div className="absolute inset-0 bg-gradient-to-br from-[#f0f8f6]/85 via-[#e3f2ef]/75 to-[#d7ebe6]/85 backdrop-blur-3xs pointer-events-none" />
 
-      <div className="relative z-10 max-w-5xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+      <div className="relative z-10 max-w-5xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[620px]">
         
         {/* Left Panel: Client / User Hero Design & Quote */}
-        <div className="lg:col-span-5 relative hidden lg:flex flex-col justify-between p-8 sm:p-10 text-white bg-slate-950 overflow-hidden">
+        <div className="md:col-span-5 relative hidden md:flex flex-col justify-between p-8 sm:p-10 text-white bg-slate-950 overflow-hidden">
           {/* Background Image with Dark Gradient Overlay */}
           <div 
             className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 hover:scale-105"
@@ -227,7 +315,7 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
         </div>
 
         {/* Right Panel: Authentication Box */}
-        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-5 bg-white">
+        <div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-5 bg-white">
           
           {/* Top Row: Back Link */}
           <div className="flex items-center justify-between">
@@ -294,7 +382,7 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="client@shootflow.com"
+                    placeholder="you@example.com"
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
                     required
                   />
@@ -323,12 +411,12 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
                     required
                   />
                   <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                     type="button"
+                     onClick={() => setShowPassword(!showPassword)}
+                     className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600"
+                   >
+                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                   </button>
                 </div>
               </div>
 
@@ -491,42 +579,19 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={handleGoogleAuth}
-                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs hover:border-slate-300 active:scale-[0.98]"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs hover:border-slate-300 active:scale-[0.98]"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                  <path
-                    fill="#4285F4"
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                  />
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                 </svg>
-                Google
-              </button>
-
-              <button
-                type="button"
-                onClick={handleAppleAuth}
-                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-2xs active:scale-[0.98]"
-              >
-                <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.09c.66-.82 1.12-1.96.99-3.09-1 .04-2.22.68-2.92 1.5-.62.72-1.17 1.88-1.02 3 1.12.09 2.29-.58 2.95-1.41z"/>
-                </svg>
-                Apple
+                Continue with Google
               </button>
             </div>
           </div>
@@ -536,16 +601,6 @@ export const ClientLogin: React.FC<ClientLoginProps> = ({
       </div>
 
       {/* Social Authentication Modal */}
-      <SocialAuthModal
-        isOpen={Boolean(socialProvider)}
-        provider={socialProvider}
-        targetRole="CLIENT"
-        onClose={() => setSocialProvider(null)}
-        onSuccess={(socialEmail, socialName) => {
-          setSocialProvider(null);
-          loginAs('CLIENT', socialEmail, socialName);
-        }}
-      />
     </div>
   );
 };

@@ -38,12 +38,26 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
     );
   });
 
-  // Filter Clients (Photographer eyes only!)
-  const filteredClients = role === 'PHOTOGRAPHER' && q ? clients.filter(c => 
-    c.name.toLowerCase().includes(q) ||
-    c.email.toLowerCase().includes(q) ||
-    c.phone.includes(q)
-  ) : [];
+  // Filter Clients (Photographer eyes only, and only clients with accepted/confirmed bookings)
+  const acceptedBookings = bookings.filter(b => 
+    b.status === 'Confirmed' || 
+    b.status === 'Completed' || 
+    (b.status !== 'Pending' && b.status !== 'Declined')
+  );
+
+  const filteredClients = role === 'PHOTOGRAPHER' && q ? clients.filter(c => {
+    const isAccepted = acceptedBookings.some(b => 
+      (b.clientId && b.clientId === c.userId) || 
+      (b.clientEmail && b.clientEmail.toLowerCase() === c.email.toLowerCase()) ||
+      (b.clientName.toLowerCase() === c.name.toLowerCase())
+    );
+    if (!isAccepted) return false;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q) ||
+      c.phone.includes(q)
+    );
+  }) : [];
 
   const handleSelectBooking = () => {
     onClose();

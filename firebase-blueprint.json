@@ -1,0 +1,139 @@
+{
+  "collections": [
+    {
+      "name": "users",
+      "fields": [
+        { "name": "email", "type": "string" },
+        { "name": "role", "type": "string" }
+      ],
+      "rules": [
+        { "action": "read", "condition": "request.auth.uid == resource.id" },
+        { "action": "write", "condition": "request.auth.uid == resource.id" }
+      ]
+    },
+    {
+      "name": "photographers",
+      "fields": [
+        { "name": "userId", "type": "string" },
+        { "name": "name", "type": "string" },
+        { "name": "email", "type": "string" },
+        { "name": "studioName", "type": "string" },
+        { "name": "role", "type": "string" },
+        { "name": "avatarUrl", "type": "string" },
+        { "name": "rating", "type": "number" },
+        { "name": "reviewCount", "type": "number" },
+        { "name": "bio", "type": "string" },
+        { "name": "status", "type": "string" }
+      ],
+      "rules": [
+        { "action": "read", "condition": "true" },
+        { "action": "write", "condition": "request.auth.uid == resource.data.userId" }
+      ]
+    },
+    {
+      "name": "clients",
+      "fields": [
+        { "name": "userId", "type": "string" },
+        { "name": "name", "type": "string" },
+        { "name": "email", "type": "string" },
+        { "name": "phone", "type": "string" },
+        { "name": "totalProjects", "type": "number" },
+        { "name": "activeProjects", "type": "number" },
+        { "name": "completedProjects", "type": "number" },
+        { "name": "lastActivity", "type": "string" },
+        { "name": "internalNotes", "type": "string" },
+        { "name": "avatarUrl", "type": "string" }
+      ],
+      "rules": [
+        { "action": "read", "condition": "request.auth.uid == resource.data.userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'PHOTOGRAPHER'" },
+        { "action": "write", "condition": "request.auth.uid == resource.data.userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'PHOTOGRAPHER'" }
+      ]
+    },
+    {
+      "name": "bookings",
+      "fields": [
+        { "name": "clientId", "type": "string" },
+        { "name": "photographerId", "type": "string" },
+        { "name": "clientName", "type": "string" },
+        { "name": "clientEmail", "type": "string" },
+        { "name": "shootType", "type": "string" },
+        { "name": "date", "type": "string" },
+        { "name": "startTime", "type": "string" },
+        { "name": "endTime", "type": "string" },
+        { "name": "location", "type": "string" },
+        { "name": "packageType", "type": "string" },
+        { "name": "notes", "type": "string" },
+        { "name": "status", "type": "string" },
+        { "name": "pipelineStage", "type": "string" },
+        { "name": "createdAt", "type": "string" },
+        { "name": "amountSGD", "type": "number" },
+        { "name": "photographerName", "type": "string" }
+      ],
+      "rules": [
+        { "action": "read", "condition": "request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.photographerId" },
+        { "action": "create", "condition": "request.auth.uid == request.resource.data.clientId" },
+        { "action": "update", "condition": "request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.photographerId" },
+        { "action": "delete", "condition": "false" }
+      ]
+    },
+    {
+      "name": "deliverables",
+      "fields": [
+        { "name": "bookingId", "type": "string" },
+        { "name": "photographerId", "type": "string" },
+        { "name": "clientId", "type": "string" },
+        { "name": "name", "type": "string" },
+        { "name": "clientName", "type": "string" },
+        { "name": "clientEmail", "type": "string" },
+        { "name": "shootDate", "type": "string" },
+        { "name": "dueDate", "type": "string" },
+        { "name": "status", "type": "string" },
+        { "name": "description", "type": "string" },
+        { "name": "changeRequestNotes", "type": "string" },
+        { "name": "previewCount", "type": "number" },
+        { "name": "lastUpdated", "type": "string" },
+        { "name": "clientRating", "type": "number" },
+        { "name": "clientFeedback", "type": "string" },
+        { "name": "reviewFiles", "type": "array" },
+        { "name": "finalFiles", "type": "array" }
+      ],
+      "rules": [
+        { "action": "read", "condition": "request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.photographerId" },
+        { "action": "write", "condition": "request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.photographerId" }
+      ]
+    },
+    {
+      "name": "reviews",
+      "fields": [
+        { "name": "bookingId", "type": "string" },
+        { "name": "photographerId", "type": "string" },
+        { "name": "clientId", "type": "string" },
+        { "name": "rating", "type": "number" },
+        { "name": "comment", "type": "string" },
+        { "name": "createdAt", "type": "string" }
+      ],
+      "rules": [
+        { "action": "read", "condition": "true" },
+        { "action": "create", "condition": "request.auth.uid == request.resource.data.clientId" },
+        { "action": "update", "condition": "false" },
+        { "action": "delete", "condition": "false" }
+      ]
+    },
+    {
+      "name": "notifications",
+      "fields": [
+        { "name": "userId", "type": "string" },
+        { "name": "recipientRole", "type": "string" },
+        { "name": "title", "type": "string" },
+        { "name": "message", "type": "string" },
+        { "name": "timestamp", "type": "string" },
+        { "name": "read", "type": "boolean" },
+        { "name": "type", "type": "string" }
+      ],
+      "rules": [
+        { "action": "read", "condition": "request.auth.uid == resource.data.userId" },
+        { "action": "write", "condition": "request.auth.uid == resource.data.userId || request.auth != null" }
+      ]
+    }
+  ]
+}

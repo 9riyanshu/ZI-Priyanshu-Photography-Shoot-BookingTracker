@@ -67,6 +67,8 @@ export interface DeliverableFile {
 export interface Deliverable {
   id: string;
   bookingId: string;
+  photographerId: string;
+  clientId: string;
   name: string;
   clientName: string;
   clientEmail: string;

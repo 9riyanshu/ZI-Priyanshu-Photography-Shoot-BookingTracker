@@ -7,6 +7,10 @@ import { LandingPage } from './components/LandingPage';
 import { RoleSelectionScreen } from './components/auth/RoleSelectionScreen';
 import { PhotographerLogin } from './components/auth/PhotographerLogin';
 import { ClientLogin } from './components/auth/ClientLogin';
+import { VerifyEmailScreen } from './components/auth/VerifyEmailScreen';
+import { VerifyTwoFactorScreen } from './components/auth/VerifyTwoFactorScreen';
+import { auth } from './firebase';
+import { signOut } from 'firebase/auth';
 
 // Layout & Common
 import { PhotographerNav } from './components/PhotographerNav';
@@ -34,10 +38,52 @@ import { ClientProfilePage } from './components/client/ClientProfilePage';
 type AuthStep = 'LANDING' | 'SELECTION' | 'PHOTOGRAPHER_LOGIN' | 'CLIENT_LOGIN' | 'ACTIVE_APP';
 
 const MainAppContent: React.FC = () => {
-  const { role, photographerTab, clientTab } = useApp();
+  const { 
+    role, 
+    photographerTab, 
+    clientTab, 
+    pendingVerificationEmail, 
+    setPendingVerificationEmail,
+    pendingTwoFactorEmail,
+    setPendingTwoFactorEmail
+  } = useApp();
   const [authStep, setAuthStep] = useState<AuthStep>('LANDING');
 
-  // If role is set in AppContext (via loginAs), show active app layout!
+  // If user is undergoing email verification right after registration
+  if (pendingVerificationEmail) {
+    return (
+      <VerifyEmailScreen
+        email={pendingVerificationEmail}
+        onConfirmVerification={() => {
+          setPendingVerificationEmail(null);
+        }}
+        onBackToLogin={async () => {
+          setPendingVerificationEmail(null);
+          await signOut(auth);
+          setAuthStep('SELECTION');
+        }}
+      />
+    );
+  }
+
+  // If user is undergoing 2FA verification right after login
+  if (pendingTwoFactorEmail) {
+    return (
+      <VerifyTwoFactorScreen
+        email={pendingTwoFactorEmail}
+        onConfirmVerification={() => {
+          setPendingTwoFactorEmail(null);
+        }}
+        onBackToLogin={async () => {
+          setPendingTwoFactorEmail(null);
+          await signOut(auth);
+          setAuthStep('SELECTION');
+        }}
+      />
+    );
+  }
+
+  // If role is set in AppContext (via loginAs or onAuthStateChanged), show active app layout!
   if (role === 'PHOTOGRAPHER') {
     return (
       <div className="min-h-screen bg-[#f4f8f7] flex flex-col justify-between selection:bg-[#16B296] selection:text-white">
